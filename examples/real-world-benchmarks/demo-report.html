@@ -559,7 +559,7 @@
       <div>
         <div class="eyebrow">PASS^3 BENCHMARK REPORT · ZERO-CDN LEDGER</div>
         <h1>cold-dm-contract (Real-World pass^3 Showcase)</h1>
-        <p class="masthead-desc">Sanitized production pass^3 benchmark comparing plain-model baseline against the tightened cold-dm-contract prompt across 3 train cases (9 runs) + 1 sealed holdout case (3 runs). Every candidate trial passed all 5 binary checks (45/45 train, 15/15 sealed) with 0 hard fails and 0 regressions.</p>
+        <p class="masthead-desc">Compact 4-case sanitized showcase slice (3 train + 1 sealed, k=3) demonstrating interactive Trial 1/2/3 diffs, deterministic hard-fail gates, and swap-disagreement handling alongside the exact full 12-case production runs below.</p>
         <div class="meta-strip">
           <span class="meta-tag">k=3 trials/case</span>
           <span class="meta-tag">gen: command/gemini-4-neon (medium)</span>
@@ -631,9 +631,9 @@
     <div class="section-head">
       <div>
         <div class="eyebrow">VERIFIED PRODUCTION RUNS</div>
-        <h2>Real-World pass^3 Lift Benchmarks</h2>
+        <h2>Real-World pass^3 Lift Benchmarks (Full 12-Case Runs)</h2>
       </div>
-      <span class="section-note">Sanitized metrics · 0 regressions</span>
+      <span class="section-note">Sanitized production metrics · 0 regressions</span>
     </div>
     <div class="table-wrap">
       <table class="bench-table">
@@ -642,25 +642,25 @@
             <th>Skill / Workflow</th>
             <th>Train Runs (Base → Cand)</th>
             <th>Sealed Holdout</th>
-            <th>Checks</th>
+            <th>Checks (Train)</th>
             <th>Swap Agreement</th>
             <th>Ratchet</th>
           </tr>
         </thead>
         <tbody><tr>
-        <td><strong>linkedin-writer</strong><div class="sub-note">Editorial technical posts · 3 train + 1 sealed (k=3)</div></td>
-        <td class="mono">0/9 → <strong class="ink-pass">9/9 (3/3 pass^3)</strong></td>
-        <td class="mono ink-pass">3/3 (1/1 pass^3)</td>
-        <td class="mono">45/45</td>
-        <td class="mono">98.3%</td>
-        <td><span class="status-pill pill-pass">KEEP</span></td>
+        <td><strong>linkedin-writer</strong><div class="sub-note">Editorial technical posts · 9 train + 3 sealed (k=3)</div></td>
+        <td class="mono">0/27 → <strong class="ink-pass">27/27 (9/9 pass^3)</strong></td>
+        <td class="mono ink-pass">9/9 (3/3 pass^3)</td>
+        <td><span class="mono">135/135</span><div class="sub-note">plain baseline 86/135</div></td>
+        <td><span class="mono">100.0%</span><div class="sub-note">0/135 disagreements</div></td>
+        <td><span class="status-pill pill-pass">KEEP</span><div class="sub-note">rejected regressive r2, kept r3</div></td>
       </tr><tr>
-        <td><strong>cold-dm-contract</strong><div class="sub-note">Builder outreach DMs · 3 train + 1 sealed (k=3)</div></td>
-        <td class="mono">2/9 → <strong class="ink-pass">9/9 (3/3 pass^3)</strong></td>
-        <td class="mono ink-pass">3/3 (1/1 pass^3)</td>
-        <td class="mono">45/45</td>
-        <td class="mono">98.3%</td>
-        <td><span class="status-pill pill-pass">KEEP</span></td>
+        <td><strong>cold-dm-contract</strong><div class="sub-note">Builder outreach DMs · 9 train + 3 sealed (k=3)</div></td>
+        <td class="mono">7/27 → <strong class="ink-pass">27/27 (9/9 pass^3)</strong></td>
+        <td class="mono ink-pass">9/9 (3/3 pass^3 · 45/45)</td>
+        <td><span class="mono">130/135</span><div class="sub-note">27/27 pass &gt;=4/5, 0 hard fails</div></td>
+        <td><span class="mono">98.5%</span><div class="sub-note">2/135 disagreements → NO</div></td>
+        <td><span class="status-pill pill-pass">KEEP</span><div class="sub-note">rejected regressive v2 &amp; v3, kept v1</div></td>
       </tr></tbody>
       </table>
     </div>
@@ -829,6 +829,7 @@
         <div>
           <div class="eyebrow">TRIAL-BY-TRIAL AUDIT TRAIL</div>
           <h2>Case Diff Drawers (4)</h2>
+          <div class="sub-note">Compact 4-case sanitized showcase slice (3 train + 1 sealed, k=3)</div>
         </div>
         <div class="filter-bar" role="group" aria-label="Filter cases">
           <button type="button" class="filter-btn is-active" data-filter="all">All (4)</button>

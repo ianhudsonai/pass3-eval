@@ -195,9 +195,9 @@ function renderShowcaseStrip(benchmarks) {
         <td><strong>${escapeHtml(b.name)}</strong><div class="sub-note">${escapeHtml(b.scope || '')}</div></td>
         <td class="mono">${escapeHtml(b.trainBaseline)} → <strong class="ink-pass">${escapeHtml(b.trainCandidate)}</strong></td>
         <td class="mono ink-pass">${escapeHtml(b.sealedResult)}</td>
-        <td class="mono">${escapeHtml(b.checkScore || '—')}</td>
-        <td class="mono">${escapeHtml(b.swapAgreement || '—')}</td>
-        <td><span class="status-pill ${b.verdict === 'KEEP' ? 'pill-pass' : 'pill-fail'}">${escapeHtml(b.verdict || 'KEEP')}</span></td>
+        <td><span class="mono">${escapeHtml(b.checkScore || '—')}</span>${b.checkNote ? `<div class="sub-note">${escapeHtml(b.checkNote)}</div>` : ''}</td>
+        <td><span class="mono">${escapeHtml(b.swapAgreement || '—')}</span>${b.swapNote ? `<div class="sub-note">${escapeHtml(b.swapNote)}</div>` : ''}</td>
+        <td><span class="status-pill ${b.verdict === 'KEEP' ? 'pill-pass' : 'pill-fail'}">${escapeHtml(b.verdict || 'KEEP')}</span>${b.verdictNote ? `<div class="sub-note">${escapeHtml(b.verdictNote)}</div>` : ''}</td>
       </tr>`
     )
     .join('');
@@ -206,9 +206,9 @@ function renderShowcaseStrip(benchmarks) {
     <div class="section-head">
       <div>
         <div class="eyebrow">VERIFIED PRODUCTION RUNS</div>
-        <h2>Real-World pass^3 Lift Benchmarks</h2>
+        <h2>Real-World pass^3 Lift Benchmarks (Full 12-Case Runs)</h2>
       </div>
-      <span class="section-note">Sanitized metrics · 0 regressions</span>
+      <span class="section-note">Sanitized production metrics · 0 regressions</span>
     </div>
     <div class="table-wrap">
       <table class="bench-table">
@@ -217,7 +217,7 @@ function renderShowcaseStrip(benchmarks) {
             <th>Skill / Workflow</th>
             <th>Train Runs (Base → Cand)</th>
             <th>Sealed Holdout</th>
-            <th>Checks</th>
+            <th>Checks (Train)</th>
             <th>Swap Agreement</th>
             <th>Ratchet</th>
           </tr>
@@ -965,6 +965,7 @@ export function renderHtmlReport(ledger) {
         <div>
           <div class="eyebrow">TRIAL-BY-TRIAL AUDIT TRAIL</div>
           <h2>Case Diff Drawers (${cases.length})</h2>
+          ${ledger.fixtureSubtitle ? `<div class="sub-note">${escapeHtml(ledger.fixtureSubtitle)}</div>` : ''}
         </div>
         <div class="filter-bar" role="group" aria-label="Filter cases">
           <button type="button" class="filter-btn is-active" data-filter="all">All (${cases.length})</button>

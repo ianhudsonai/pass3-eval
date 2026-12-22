@@ -39,14 +39,14 @@ Open `report.html` directly in any browser — it is a single self-contained off
 
 ## Verified Real-World Benchmarks
 
-Sanitized results included in [`examples/real-world-benchmarks/`](examples/real-world-benchmarks/):
+Full 12-case production runs (`9 train + 3 sealed`, `k=3` trials per case = `27` train runs + `9` sealed runs, `135` binary check evaluations per suite), alongside a compact 4-case interactive showcase slice (`3 train + 1 sealed, k=3`) in [`examples/real-world-benchmarks/`](examples/real-world-benchmarks/):
 
-| Skill / Workflow | Train Runs (Baseline → Candidate) | Train `pass^3` Cases | Sealed Holdout | Checks Passed | Ratchet Verdict |
-|---|---:|---:|---:|---:|---|
-| `linkedin-writer` | `0/9 → 9/9` | `0/3 → 3/3` | `3/3` (`1/1` pass^3) | `45/45` | **KEEP** (0 regressions) |
-| `cold-dm-contract` | `2/9 → 9/9` | `0/3 → 3/3` | `3/3` (`1/1` pass^3) | `45/45` | **KEEP** (0 regressions) |
+| Skill / Workflow | Train Runs (Base → Cand) | Sealed Holdout | Checks (Train) | Swap Agreement | Ratchet Verdict |
+|---|---|---|---|---|---|
+| `linkedin-writer` *(9 train + 3 sealed, k=3)* | `0/27 → 27/27` (`9/9` pass^3) | `9/9` (`3/3` pass^3) | `135/135` *(plain baseline 86/135)* | `100.0%` *(0/135 disagreements)* | **KEEP** *(rejected regressive r2, kept r3)* |
+| `cold-dm-contract` *(9 train + 3 sealed, k=3)* | `7/27 → 27/27` (`9/9` pass^3) | `9/9` (`3/3` pass^3 · `45/45`) | `130/135` *(27/27 pass >=4/5, 0 hard fails)* | `98.5%` *(2/135 disagreements → NO)* | **KEEP** *(rejected regressive v2 & v3, kept v1)* |
 
-Generate the standalone dark HTML showcase report locally:
+Generate the standalone dark HTML showcase report locally (includes both the full 12-case production summary table above and the compact 4-case interactive diff drawer fixture):
 
 ```bash
 npm run demo:report

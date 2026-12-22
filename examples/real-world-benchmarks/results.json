@@ -4,7 +4,8 @@
   "durationMs": 18420,
   "dryRun": false,
   "suiteName": "cold-dm-contract (Real-World pass^3 Showcase)",
-  "description": "Sanitized production pass^3 benchmark comparing plain-model baseline against the tightened cold-dm-contract prompt across 3 train cases (9 runs) + 1 sealed holdout case (3 runs). Every candidate trial passed all 5 binary checks (45/45 train, 15/15 sealed) with 0 hard fails and 0 regressions.",
+  "description": "Compact 4-case sanitized showcase slice (3 train + 1 sealed, k=3) demonstrating interactive Trial 1/2/3 diffs, deterministic hard-fail gates, and swap-disagreement handling alongside the exact full 12-case production runs below.",
+  "fixtureSubtitle": "Compact 4-case sanitized showcase slice (3 train + 1 sealed, k=3)",
   "config": {
     "runs": 3,
     "concurrency": 6,
@@ -12,7 +13,7 @@
     "passThreshold": "all",
     "overfitDropThreshold": 0.15,
     "baselineLabel": "Plain model baseline",
-    "candidateLabel": "cold-dm-contract (v3)"
+    "candidateLabel": "cold-dm-contract (v1)"
   },
   "models": {
     "generation": {
@@ -27,23 +28,29 @@
   "benchmarks": [
     {
       "name": "linkedin-writer",
-      "scope": "Editorial technical posts · 3 train + 1 sealed (k=3)",
-      "trainBaseline": "0/9",
-      "trainCandidate": "9/9 (3/3 pass^3)",
-      "sealedResult": "3/3 (1/1 pass^3)",
-      "checkScore": "45/45",
-      "swapAgreement": "98.3%",
-      "verdict": "KEEP"
+      "scope": "Editorial technical posts · 9 train + 3 sealed (k=3)",
+      "trainBaseline": "0/27",
+      "trainCandidate": "27/27 (9/9 pass^3)",
+      "sealedResult": "9/9 (3/3 pass^3)",
+      "checkScore": "135/135",
+      "checkNote": "plain baseline 86/135",
+      "swapAgreement": "100.0%",
+      "swapNote": "0/135 disagreements",
+      "verdict": "KEEP",
+      "verdictNote": "rejected regressive r2, kept r3"
     },
     {
       "name": "cold-dm-contract",
-      "scope": "Builder outreach DMs · 3 train + 1 sealed (k=3)",
-      "trainBaseline": "2/9",
-      "trainCandidate": "9/9 (3/3 pass^3)",
-      "sealedResult": "3/3 (1/1 pass^3)",
-      "checkScore": "45/45",
-      "swapAgreement": "98.3%",
-      "verdict": "KEEP"
+      "scope": "Builder outreach DMs · 9 train + 3 sealed (k=3)",
+      "trainBaseline": "7/27",
+      "trainCandidate": "27/27 (9/9 pass^3)",
+      "sealedResult": "9/9 (3/3 pass^3 · 45/45)",
+      "checkScore": "130/135",
+      "checkNote": "27/27 pass >=4/5, 0 hard fails",
+      "swapAgreement": "98.5%",
+      "swapNote": "2/135 disagreements → NO",
+      "verdict": "KEEP",
+      "verdictNote": "rejected regressive v2 & v3, kept v1"
     }
   ],
   "summary": {
