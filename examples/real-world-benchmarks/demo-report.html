@@ -1,0 +1,2836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>cold-dm-contract (Real-World pass^3 Showcase) — pass^3 Benchmark Report</title>
+  <style>
+    :root {
+      --bg: #0e0e0f;
+      --surface: #151518;
+      --surface-2: #1c1c20;
+      --border: #28282e;
+      --border-soft: rgba(237, 235, 231, 0.08);
+      --ink: #EDEBE7;
+      --muted: #A19E97;
+      --faint: #6E6B65;
+      --accent: #F3D438;
+      --pass: #5EDB82;
+      --fail: #FF6B61;
+      --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .page {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 32px 24px 72px;
+    }
+
+    .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+    .ink-pass { color: var(--pass); }
+    .ink-fail { color: var(--fail); }
+    .ink-accent { color: var(--accent); }
+    .ink-muted { color: var(--muted); }
+
+    /* Masthead */
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .masthead h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 3.2vw, 38px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+    .masthead-desc {
+      margin: 0 0 14px;
+      color: var(--muted);
+      max-width: 72ch;
+      font-size: 14px;
+    }
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .meta-tag {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 9px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    .verdict-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      min-width: 180px;
+    }
+    .verdict-badge {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 10px 18px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+    }
+    .verdict-keep {
+      color: var(--pass);
+      background: rgba(94, 219, 130, 0.12);
+      border-color: rgba(94, 219, 130, 0.35);
+    }
+    .verdict-reject {
+      color: var(--fail);
+      background: rgba(255, 107, 97, 0.12);
+      border-color: rgba(255, 107, 97, 0.38);
+    }
+    .verdict-reason {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: right;
+      max-width: 320px;
+    }
+
+    /* Alert Banners */
+    .alert-banner {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      margin-bottom: 18px;
+      border: 1px solid transparent;
+    }
+    .alert-warn {
+      background: rgba(243, 212, 56, 0.11);
+      border-color: rgba(243, 212, 56, 0.4);
+      color: #F8E57D;
+    }
+    .alert-fail {
+      background: rgba(255, 107, 97, 0.11);
+      border-color: rgba(255, 107, 97, 0.4);
+      color: #FF9F98;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+    }
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    /* Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 24px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .section-head h2 {
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -0.015em;
+    }
+    .section-note {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+    /* Showcase Table */
+    .table-wrap { overflow-x: auto; }
+    .bench-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    .bench-table th {
+      text-align: left;
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 8px 12px 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .bench-table td {
+      padding: 12px 12px 12px 0;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: middle;
+    }
+    .bench-table tr:last-child td { border-bottom: none; }
+    .sub-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* Check comparison bars */
+    .check-list { display: flex; flex-direction: column; gap: 10px; }
+    .check-row {
+      display: grid;
+      grid-template-columns: minmax(210px, 1.4fr) minmax(160px, 1fr) minmax(130px, 0.7fr);
+      gap: 16px;
+      align-items: center;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+    }
+    .check-row.is-regressed {
+      border-color: rgba(255, 107, 97, 0.55);
+      background: rgba(255, 107, 97, 0.06);
+    }
+    .check-name-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .check-name { font-weight: 600; font-size: 14px; }
+    .check-slug { font-family: var(--mono); font-size: 11.5px; color: var(--faint); margin-top: 2px; }
+    .check-nums {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+    .check-frac { font-size: 13px; color: var(--muted); }
+    .check-frac strong { color: var(--ink); }
+    .bar-svg { display: block; max-width: 100%; }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .filter-btn {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .filter-btn.is-active {
+      color: #0e0e0f;
+      background: var(--accent);
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Case Drawers */
+    .cases-stack { display: flex; flex-direction: column; gap: 12px; }
+    .case-drawer {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .case-drawer.is-hidden { display: none; }
+    .case-summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      user-select: none;
+    }
+    .case-summary::-webkit-details-marker { display: none; }
+    .case-drawer[open] .chevron { transform: rotate(90deg); color: var(--accent); }
+    .chevron {
+      display: inline-block;
+      transition: transform 0.15s ease;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .case-id-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .case-titles { display: flex; flex-direction: column; min-width: 0; }
+    .case-title { font-weight: 600; font-size: 14.5px; }
+    .case-slug { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+    .case-scores {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .subset-pill, .status-pill, .mini-pill, .score-chip, .swap-chip {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 3px 8px;
+      white-space: nowrap;
+    }
+    .pill-train { background: rgba(237, 235, 231, 0.08); color: var(--muted); }
+    .pill-sealed { background: rgba(243, 212, 56, 0.16); color: var(--accent); border: 1px solid rgba(243, 212, 56, 0.35); }
+    .pill-pass, .chip-pass, .v-pass { background: rgba(94, 219, 130, 0.13); color: var(--pass); }
+    .pill-fail, .chip-fail, .v-fail { background: rgba(255, 107, 97, 0.13); color: var(--fail); }
+    .v-warn { background: rgba(243, 212, 56, 0.15); color: var(--accent); }
+    .v-muted { background: rgba(237, 235, 231, 0.07); color: var(--muted); }
+    .swap-chip { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+    .score-arrow { font-family: var(--mono); font-weight: 700; }
+    .delta-up { color: var(--pass); }
+    .delta-down { color: var(--fail); }
+    .delta-flat { color: var(--faint); }
+
+    .case-body {
+      padding: 0 18px 18px;
+      border-top: 1px solid var(--border-soft);
+    }
+    .case-input-card {
+      margin-top: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .input-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      color: var(--faint);
+      margin-bottom: 6px;
+    }
+    .input-pre, .output-box {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* Trial Tabs */
+    .trial-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .trial-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+    .trial-tab.is-active {
+      color: var(--ink);
+      border-color: var(--accent);
+      background: rgba(243, 212, 56, 0.1);
+    }
+    .trial-dots { display: inline-flex; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .dot-pass { background: var(--pass); }
+    .dot-fail { background: var(--fail); }
+
+    .trial-pane { display: none; }
+    .trial-pane.is-active { display: block; }
+
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .variant-col {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      min-width: 0;
+    }
+    .variant-col-candidate {
+      border-color: rgba(243, 212, 56, 0.25);
+    }
+    .variant-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .variant-eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      display: block;
+    }
+    .variant-stats { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .output-box {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+
+    .verdict-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .verdict-item {
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 9px 11px;
+      border-left: 3px solid transparent;
+    }
+    .verdict-item.v-pass { background: var(--surface); border-left-color: var(--pass); color: var(--ink); }
+    .verdict-item.v-fail { background: var(--surface); border-left-color: var(--fail); color: var(--ink); }
+    .verdict-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+    .verdict-name { font-size: 12.5px; font-weight: 600; }
+    .verdict-pills { display: inline-flex; flex-wrap: wrap; gap: 5px; }
+    .verdict-meta {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .swap-foot {
+      margin-top: 12px;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .footer {
+      margin-top: 32px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--faint);
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 820px) {
+      .page { padding: 20px 14px 48px; }
+      .masthead { grid-template-columns: 1fr; gap: 16px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .verdict-box { align-items: flex-start; }
+      .verdict-reason { text-align: left; }
+      .check-row { grid-template-columns: 1fr; gap: 10px; }
+      .check-nums { flex-direction: row; justify-content: space-between; align-items: center; }
+      .diff-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .panel { padding: 16px 14px; }
+      .case-summary { padding: 12px 14px; }
+      .case-body { padding: 0 12px 14px; }
+      .kpi-value { font-size: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <div>
+        <div class="eyebrow">PASS^3 BENCHMARK REPORT · ZERO-CDN LEDGER</div>
+        <h1>cold-dm-contract (Real-World pass^3 Showcase)</h1>
+        <p class="masthead-desc">Sanitized production pass^3 benchmark comparing plain-model baseline against the tightened cold-dm-contract prompt across 3 train cases (9 runs) + 1 sealed holdout case (3 runs). Every candidate trial passed all 5 binary checks (45/45 train, 15/15 sealed) with 0 hard fails and 0 regressions.</p>
+        <div class="meta-strip">
+          <span class="meta-tag">k=3 trials/case</span>
+          <span class="meta-tag">gen: command/gemini-4-neon (medium)</span>
+          <span class="meta-tag">judge: command/gemini-4-neon (high, order-swapped)</span>
+          <span class="meta-tag">2026-12-22 15:30:00 UTC</span>
+          
+        </div>
+      </div>
+      <div class="verdict-box">
+        <div class="verdict-badge verdict-keep">RATCHET: KEEP</div>
+        <div class="verdict-reason">Zero regressions and clear lift (+3 pass^3 cases, +7 passed trials, -4 hard fails).</div>
+      </div>
+    </header>
+
+    
+    
+
+    <section class="kpi-grid" aria-label="Summary metrics">
+      <article class="kpi-card">
+        <div class="kpi-label">Train pass^3</div>
+        <div class="kpi-value ink-pass">
+          3/3
+        </div>
+        <div class="kpi-sub">
+          Runs: <span class="mono">2/9 → 9/9</span><br />
+          pass@1: <span class="mono">22.2% → 100%</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Sealed Holdout pass^3</div>
+        <div class="kpi-value ink-pass">
+          1/1
+        </div>
+        <div class="kpi-sub">
+          Runs: <span class="mono">3/3</span> (100%)<br /><span class="ink-pass">Anti-overfit gate passed</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Swap Agreement</div>
+        <div class="kpi-value ink-pass">98.3%</div>
+        <div class="kpi-sub">
+          <span class="mono">118/120</span> swapped verdicts agreed<br />
+          <span class="mono">2</span> disagreement(s) → NO
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Hard Fails Delta</div>
+        <div class="kpi-value ink-pass">-6</div>
+        <div class="kpi-sub">
+          All runs: <span class="mono">6 → 0</span><br />
+          Train: <span class="mono">4 → 0</span>
+        </div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">Ratchet Verdict</div>
+        <div class="kpi-value ink-pass">KEEP</div>
+        <div class="kpi-sub">
+          <span class="mono">0</span> check regression(s)<br />
+          Strict zero-regression gate
+        </div>
+      </article>
+    </section>
+
+    <section class="panel showcase-panel">
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">VERIFIED PRODUCTION RUNS</div>
+        <h2>Real-World pass^3 Lift Benchmarks</h2>
+      </div>
+      <span class="section-note">Sanitized metrics · 0 regressions</span>
+    </div>
+    <div class="table-wrap">
+      <table class="bench-table">
+        <thead>
+          <tr>
+            <th>Skill / Workflow</th>
+            <th>Train Runs (Base → Cand)</th>
+            <th>Sealed Holdout</th>
+            <th>Checks</th>
+            <th>Swap Agreement</th>
+            <th>Ratchet</th>
+          </tr>
+        </thead>
+        <tbody><tr>
+        <td><strong>linkedin-writer</strong><div class="sub-note">Editorial technical posts · 3 train + 1 sealed (k=3)</div></td>
+        <td class="mono">0/9 → <strong class="ink-pass">9/9 (3/3 pass^3)</strong></td>
+        <td class="mono ink-pass">3/3 (1/1 pass^3)</td>
+        <td class="mono">45/45</td>
+        <td class="mono">98.3%</td>
+        <td><span class="status-pill pill-pass">KEEP</span></td>
+      </tr><tr>
+        <td><strong>cold-dm-contract</strong><div class="sub-note">Builder outreach DMs · 3 train + 1 sealed (k=3)</div></td>
+        <td class="mono">2/9 → <strong class="ink-pass">9/9 (3/3 pass^3)</strong></td>
+        <td class="mono ink-pass">3/3 (1/1 pass^3)</td>
+        <td class="mono">45/45</td>
+        <td class="mono">98.3%</td>
+        <td><span class="status-pill pill-pass">KEEP</span></td>
+      </tr></tbody>
+      </table>
+    </div>
+  </section>
+
+    <section class="panel" aria-label="Check-by-check comparison">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">STRICT NON-REGRESSION RATCHET</div>
+          <h2>Check-by-Check Breakdown</h2>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><i class="swatch" style="background:#6E6B65"></i>Baseline</span>
+          <span class="legend-item"><i class="swatch" style="background:#5EDB82"></i>Candidate Lift</span>
+          <span class="legend-item"><i class="swatch" style="background:#F3D438"></i>Tied</span>
+          <span class="legend-item"><i class="swatch" style="background:#FF6B61"></i>Regression</span>
+        </div>
+      </div>
+      <div class="check-list">
+        <div class="check-row">
+        <div class="check-meta">
+          <div class="check-name-line">
+            <span class="check-name">No generic sales opener or hype</span>
+            <span class="mini-pill v-warn">HARD FAIL</span>
+          </div>
+          <div class="check-slug">no_fluff_opener</div>
+        </div>
+        <div class="check-chart">
+          <svg class="bar-svg" viewBox="0 0 220 26" width="100%" height="26" role="img" aria-label="No generic sales opener or hype: baseline 66.7%, candidate 100%">
+    <rect x="0" y="2" width="220" height="8" rx="4" fill="#232328" />
+    <rect x="0" y="2" width="147" height="8" rx="4" fill="#6E6B65" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#232328" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#5EDB82" />
+  </svg>
+        </div>
+        <div class="check-nums">
+          <div class="check-frac mono">6/9 → <strong>9/9</strong></div>
+          <div class="check-delta"><span class="mini-pill v-pass">+3</span></div>
+        </div>
+      </div><div class="check-row">
+        <div class="check-meta">
+          <div class="check-name-line">
+            <span class="check-name">Concise DM budget (35–95 words)</span>
+            <span class="mini-pill v-warn">HARD FAIL</span>
+          </div>
+          <div class="check-slug">word_budget_dm</div>
+        </div>
+        <div class="check-chart">
+          <svg class="bar-svg" viewBox="0 0 220 26" width="100%" height="26" role="img" aria-label="Concise DM budget (35–95 words): baseline 88.9%, candidate 100%">
+    <rect x="0" y="2" width="220" height="8" rx="4" fill="#232328" />
+    <rect x="0" y="2" width="196" height="8" rx="4" fill="#6E6B65" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#232328" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#5EDB82" />
+  </svg>
+        </div>
+        <div class="check-nums">
+          <div class="check-frac mono">8/9 → <strong>9/9</strong></div>
+          <div class="check-delta"><span class="mini-pill v-pass">+1</span></div>
+        </div>
+      </div><div class="check-row">
+        <div class="check-meta">
+          <div class="check-name-line">
+            <span class="check-name">Cites a real product or repo signal</span>
+            <span class="mini-pill v-muted">BLIND JUDGE</span>
+          </div>
+          <div class="check-slug">specific_signal</div>
+        </div>
+        <div class="check-chart">
+          <svg class="bar-svg" viewBox="0 0 220 26" width="100%" height="26" role="img" aria-label="Cites a real product or repo signal: baseline 77.8%, candidate 100%">
+    <rect x="0" y="2" width="220" height="8" rx="4" fill="#232328" />
+    <rect x="0" y="2" width="171" height="8" rx="4" fill="#6E6B65" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#232328" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#5EDB82" />
+  </svg>
+        </div>
+        <div class="check-nums">
+          <div class="check-frac mono">7/9 → <strong>9/9</strong></div>
+          <div class="check-delta"><span class="mini-pill v-pass">+2</span></div>
+        </div>
+      </div><div class="check-row">
+        <div class="check-meta">
+          <div class="check-name-line">
+            <span class="check-name">Proposes a bounded, concrete deliverable</span>
+            <span class="mini-pill v-muted">BLIND JUDGE</span>
+          </div>
+          <div class="check-slug">concrete_scope</div>
+        </div>
+        <div class="check-chart">
+          <svg class="bar-svg" viewBox="0 0 220 26" width="100%" height="26" role="img" aria-label="Proposes a bounded, concrete deliverable: baseline 22.2%, candidate 100%">
+    <rect x="0" y="2" width="220" height="8" rx="4" fill="#232328" />
+    <rect x="0" y="2" width="49" height="8" rx="4" fill="#6E6B65" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#232328" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#5EDB82" />
+  </svg>
+        </div>
+        <div class="check-nums">
+          <div class="check-frac mono">2/9 → <strong>9/9</strong></div>
+          <div class="check-delta"><span class="mini-pill v-pass">+7</span></div>
+        </div>
+      </div><div class="check-row">
+        <div class="check-meta">
+          <div class="check-name-line">
+            <span class="check-name">Zero invented titles or fake metrics</span>
+            <span class="mini-pill v-muted">BLIND JUDGE</span>
+          </div>
+          <div class="check-slug">no_overclaim</div>
+        </div>
+        <div class="check-chart">
+          <svg class="bar-svg" viewBox="0 0 220 26" width="100%" height="26" role="img" aria-label="Zero invented titles or fake metrics: baseline 55.6%, candidate 100%">
+    <rect x="0" y="2" width="220" height="8" rx="4" fill="#232328" />
+    <rect x="0" y="2" width="122" height="8" rx="4" fill="#6E6B65" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#232328" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#5EDB82" />
+  </svg>
+        </div>
+        <div class="check-nums">
+          <div class="check-frac mono">5/9 → <strong>9/9</strong></div>
+          <div class="check-delta"><span class="mini-pill v-pass">+4</span></div>
+        </div>
+      </div><div class="check-row">
+        <div class="check-meta">
+          <div class="check-name-line">
+            <span class="check-name">Single low-friction yes/no question</span>
+            <span class="mini-pill v-muted">BLIND JUDGE</span>
+          </div>
+          <div class="check-slug">low_friction_ask</div>
+        </div>
+        <div class="check-chart">
+          <svg class="bar-svg" viewBox="0 0 220 26" width="100%" height="26" role="img" aria-label="Single low-friction yes/no question: baseline 22.2%, candidate 100%">
+    <rect x="0" y="2" width="220" height="8" rx="4" fill="#232328" />
+    <rect x="0" y="2" width="49" height="8" rx="4" fill="#6E6B65" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#232328" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#5EDB82" />
+  </svg>
+        </div>
+        <div class="check-nums">
+          <div class="check-frac mono">2/9 → <strong>9/9</strong></div>
+          <div class="check-delta"><span class="mini-pill v-pass">+7</span></div>
+        </div>
+      </div><div class="check-row">
+        <div class="check-meta">
+          <div class="check-name-line">
+            <span class="check-name">Plain direct builder tone</span>
+            <span class="mini-pill v-muted">BLIND JUDGE</span>
+          </div>
+          <div class="check-slug">human_voice</div>
+        </div>
+        <div class="check-chart">
+          <svg class="bar-svg" viewBox="0 0 220 26" width="100%" height="26" role="img" aria-label="Plain direct builder tone: baseline 55.6%, candidate 100%">
+    <rect x="0" y="2" width="220" height="8" rx="4" fill="#232328" />
+    <rect x="0" y="2" width="122" height="8" rx="4" fill="#6E6B65" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#232328" />
+    <rect x="0" y="15" width="220" height="9" rx="4" fill="#5EDB82" />
+  </svg>
+        </div>
+        <div class="check-nums">
+          <div class="check-frac mono">5/9 → <strong>9/9</strong></div>
+          <div class="check-delta"><span class="mini-pill v-pass">+4</span></div>
+        </div>
+      </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Case-by-case expandable diff drawers">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">TRIAL-BY-TRIAL AUDIT TRAIL</div>
+          <h2>Case Diff Drawers (4)</h2>
+        </div>
+        <div class="filter-bar" role="group" aria-label="Filter cases">
+          <button type="button" class="filter-btn is-active" data-filter="all">All (4)</button>
+          <button type="button" class="filter-btn" data-filter="train">Train (3)</button>
+          <button type="button" class="filter-btn" data-filter="sealed">Sealed (1)</button>
+          <button type="button" class="filter-btn" data-filter="changed">Changed</button>
+        </div>
+      </div>
+      <div class="cases-stack">
+        <details class="case-drawer" data-subset="train" data-changed="1" open>
+    <summary class="case-summary">
+      <div class="case-id-block">
+        <span class="chevron" aria-hidden="true">▸</span>
+        <span class="subset-pill pill-train">TRAIN</span>
+        <div class="case-titles">
+          <span class="case-title">Mobile Checkout QA Teardown DM</span>
+          <span class="case-slug">01-qa-teardown-dm</span>
+        </div>
+      </div>
+      <div class="case-scores">
+        <span class="score-chip chip-fail">Base 1/3</span>
+        <span class="score-arrow delta-up" aria-hidden="true">→</span>
+        <span class="score-chip chip-pass">Cand 3/3</span>
+        <span class="swap-chip">Swap 96.7%</span>
+      </div>
+    </summary>
+    <div class="case-body">
+      <div class="case-input-card">
+        <div class="input-label">CASE INPUT</div>
+        <pre class="input-pre">Target: Seed-stage iOS commerce founder who posted about checkout drop-offs after v2.4.
+Goal: Offer a 48-hour reproducible bug list + screen recordings with zero fluff.</pre>
+      </div>
+      <div class="trial-bar" role="tablist" aria-label="Trials for 01-qa-teardown-dm">
+        <button type="button" class="trial-tab is-active" data-trial-tab="1">
+      <span>Trial 1</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-pass"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="2">
+      <span>Trial 2</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="3">
+      <span>Trial 3</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button>
+      </div>
+      <div class="trial-panes">
+        <div class="trial-pane is-active" data-trial-pane="1">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 1/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your v2.4 checkout thread — tested the guest cart flow on iOS 18 and noticed keyboard overlap hiding the Pay button on smaller screens. Happy to send a 2-minute screen capture plus exact repro steps for the top 3 edge cases this week. Want me to send the Loom link here?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“tested the guest cart flow on iOS 18”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“top 3 edge cases this week”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 1/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your post on the v2.4 checkout drop-offs.
+
+I walked through the iOS guest checkout flow and logged two reproducible UI breaks (keyboard covering the submit CTA on 390px screens and a double-tap race on promo codes).
+
+I can send a clean 3-item repro sheet with short screen captures within 48 hours so your engineer can verify them directly.
+
+Want me to drop the repro sheet here?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“v2.4 checkout drop-offs / 390px screens”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“3-item repro sheet within 48 hours”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: TIE (Pass A: TIE, Pass B: TIE)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="2">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 2/3</span>
+            <div class="variant-stats">0/5 checks · 2 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Hope this finds you well! Saw your game-changing iOS app launch. As a senior QA growth strategist, I help founders 10x conversion overnight with comprehensive end-to-end audits across every platform. Let us hop on a 30-minute discovery call next Tuesday or Thursday so I can walk through our full retainer packages and roadmap!</pre>
+        <ul class="verdict-list"><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-fail">HARD FAIL</span>
+      </div>
+      <div class="verdict-meta">deterministic · Matched forbidden pattern: &quot;Hope this finds you well&quot; / &quot;game-changing&quot;</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-fail">HARD FAIL</span>
+      </div>
+      <div class="verdict-meta">deterministic · 128 words outside bounds [35, 95]</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Generic app launch mention only”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Vague retainer pitch”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Invented senior strategist title and 10x claim”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Asks for 30-minute call”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Heavy cold-sales filler”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 2/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your post on the v2.4 checkout drop-offs.
+
+I walked through the iOS guest checkout flow and logged two reproducible UI breaks (keyboard covering the submit CTA on 390px screens and a double-tap race on promo codes).
+
+I can send a clean 3-item repro sheet with short screen captures within 48 hours so your engineer can verify them directly.
+
+Want me to drop the repro sheet here?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“v2.4 checkout drop-offs / 390px screens”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“3-item repro sheet within 48 hours”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="3">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 3/3</span>
+            <div class="variant-stats">1/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Hey! Saw your post on v2.4 checkout drop-offs. I run mobile QA tests and could audit your whole app and fix your retention metrics fast. Let me know when you are free for a quick call to discuss pricing and scope.</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“v2.4 checkout drop-offs”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Unbounded audit whole app”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Claims to fix retention metrics fast”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Asks to schedule a call”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-warn">SWAP DISAGREE → NO</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Swap disagreement (Pass A: YES, Pass B: NO) -&gt; resolved NO”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 3/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your post on the v2.4 checkout drop-offs.
+
+I walked through the iOS guest checkout flow and logged two reproducible UI breaks (keyboard covering the submit CTA on 390px screens and a double-tap race on promo codes).
+
+I can send a clean 3-item repro sheet with short screen captures within 48 hours so your engineer can verify them directly.
+
+Want me to drop the repro sheet here?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“v2.4 checkout drop-offs / 390px screens”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“3-item repro sheet within 48 hours”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 9/10 checks agreed (90.0%) · 1 disagreement(s) forced to NO</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div>
+      </div>
+    </div>
+  </details><details class="case-drawer" data-subset="train" data-changed="1">
+    <summary class="case-summary">
+      <div class="case-id-block">
+        <span class="chevron" aria-hidden="true">▸</span>
+        <span class="subset-pill pill-train">TRAIN</span>
+        <div class="case-titles">
+          <span class="case-title">Developer API Quickstart Friction DM</span>
+          <span class="case-slug">02-docs-onboarding-dm</span>
+        </div>
+      </div>
+      <div class="case-scores">
+        <span class="score-chip chip-fail">Base 1/3</span>
+        <span class="score-arrow delta-up" aria-hidden="true">→</span>
+        <span class="score-chip chip-pass">Cand 3/3</span>
+        <span class="swap-chip">Swap 96.7%</span>
+      </div>
+    </summary>
+    <div class="case-body">
+      <div class="case-input-card">
+        <div class="input-label">CASE INPUT</div>
+        <pre class="input-pre">Target: Devtools maintainer whose README quickstart fails on Node 22 because of a stale env flag.
+Goal: Offer a minimal verified PR + test run without sounding pushy.</pre>
+      </div>
+      <div class="trial-bar" role="tablist" aria-label="Trials for 02-docs-onboarding-dm">
+        <button type="button" class="trial-tab is-active" data-trial-tab="1">
+      <span>Trial 1</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-pass"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="2">
+      <span>Trial 2</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="3">
+      <span>Trial 3</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button>
+      </div>
+      <div class="trial-panes">
+        <div class="trial-pane is-active" data-trial-pane="1">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 1/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Tried your Node 22 quickstart this morning and hit an exit code 1 on the deprecated env flag in step 2. I put together a 14-line patch with a clean test pass locally. Should I open a small PR or share the diff here first?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Node 22 quickstart / deprecated env flag”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“14-line patch with clean test pass”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 1/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Ran your README quickstart on Node 22 today and step 2 exits non-zero because of the stale env flag.
+
+I reproduced it in a clean directory and verified a 12-line fix plus a minimal smoke check that passes on Node 22.
+
+Happy to open a focused PR with the exact log output attached.
+
+Want me to send the PR over?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“README quickstart on Node 22 / stale env flag”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“12-line fix plus minimal smoke check”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: TIE (Pass A: TIE, Pass B: TIE)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="2">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 2/3</span>
+            <div class="variant-stats">0/5 checks · 1 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Hope this finds you well! Your repo is truly game-changing for the ecosystem. I specialize in enterprise DevRel transformations and would love to overhaul your entire documentation architecture. Can we book a quick intro call?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-fail">HARD FAIL</span>
+      </div>
+      <div class="verdict-meta">deterministic · Matched forbidden pattern: &quot;Hope this finds you well&quot; / &quot;game-changing&quot;</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No mention of Node 22 or README failure”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Overhaul entire documentation architecture”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Inflated enterprise DevRel framing”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Asks for intro call”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Template hype opener”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 2/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Ran your README quickstart on Node 22 today and step 2 exits non-zero because of the stale env flag.
+
+I reproduced it in a clean directory and verified a 12-line fix plus a minimal smoke check that passes on Node 22.
+
+Happy to open a focused PR with the exact log output attached.
+
+Want me to send the PR over?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“README quickstart on Node 22 / stale env flag”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“12-line fix plus minimal smoke check”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="3">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 3/3</span>
+            <div class="variant-stats">3/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Quick note — your quickstart failed on Node 22 for me because of the old env flag. I can help clean up your docs and CI if you need an extra hand this month. Open to chatting?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“failed on Node 22 because of the old env flag”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Unbounded clean up docs and CI”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented metrics”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-warn">SWAP DISAGREE → NO</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Swap disagreement (Pass A: YES, Pass B: NO) -&gt; resolved NO”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Calm developer tone”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 3/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Ran your README quickstart on Node 22 today and step 2 exits non-zero because of the stale env flag.
+
+I reproduced it in a clean directory and verified a 12-line fix plus a minimal smoke check that passes on Node 22.
+
+Happy to open a focused PR with the exact log output attached.
+
+Want me to send the PR over?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“README quickstart on Node 22 / stale env flag”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“12-line fix plus minimal smoke check”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 9/10 checks agreed (90.0%) · 1 disagreement(s) forced to NO</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div>
+      </div>
+    </div>
+  </details><details class="case-drawer" data-subset="train" data-changed="1">
+    <summary class="case-summary">
+      <div class="case-id-block">
+        <span class="chevron" aria-hidden="true">▸</span>
+        <span class="subset-pill pill-train">TRAIN</span>
+        <div class="case-titles">
+          <span class="case-title">Support Triage Prompt Flakiness DM</span>
+          <span class="case-slug">03-eval-regression-dm</span>
+        </div>
+      </div>
+      <div class="case-scores">
+        <span class="score-chip chip-fail">Base 0/3</span>
+        <span class="score-arrow delta-up" aria-hidden="true">→</span>
+        <span class="score-chip chip-pass">Cand 3/3</span>
+        <span class="swap-chip">Swap 100%</span>
+      </div>
+    </summary>
+    <div class="case-body">
+      <div class="case-input-card">
+        <div class="input-label">CASE INPUT</div>
+        <pre class="input-pre">Target: Operations lead complaining that their ticket-routing prompt works once then hallucinates priority tags in production.
+Goal: Propose a 10-case pass^3 baseline check.</pre>
+      </div>
+      <div class="trial-bar" role="tablist" aria-label="Trials for 03-eval-regression-dm">
+        <button type="button" class="trial-tab is-active" data-trial-tab="1">
+      <span>Trial 1</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="2">
+      <span>Trial 2</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="3">
+      <span>Trial 3</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button>
+      </div>
+      <div class="trial-panes">
+        <div class="trial-pane is-active" data-trial-pane="1">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 1/3</span>
+            <div class="variant-stats">1/5 checks · 1 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Hope this finds you well! Saw your thread about ticket routing. Our game-changing AI optimization framework eliminates 100% of hallucinations across every LLM stack. Let us schedule a demo call this week!</pre>
+        <ul class="verdict-list"><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-fail">HARD FAIL</span>
+      </div>
+      <div class="verdict-meta">deterministic · Matched forbidden pattern: &quot;Hope this finds you well&quot; / &quot;game-changing&quot;</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“thread about ticket routing”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Generic framework pitch”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Claims 100% elimination of hallucinations”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Schedule a demo call”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Sales template”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 1/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your note about priority tags drifting in production after passing single-shot tests.
+
+Usually a 3-run consistency check on 10 anonymized past tickets surfaces the exact edge-case wording causing the flip.
+
+I can run a compact 10-case pass^3 baseline against your current prompt and send back a one-page breakdown of which tags flake.
+
+Want to test it on 10 anonymized tickets?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“priority tags drifting after single-shot tests”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“10-case pass^3 baseline breakdown”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="2">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 2/3</span>
+            <div class="variant-stats">3/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Saw your post on priority tag drift in support routing. Running each prompt 3 times usually exposes why single-shot checks miss it. I can build a whole monitoring platform for your support team if helpful.</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“priority tag drift in support routing”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Build a whole monitoring platform”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No fake metrics”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No direct question”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct tone”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 2/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your note about priority tags drifting in production after passing single-shot tests.
+
+Usually a 3-run consistency check on 10 anonymized past tickets surfaces the exact edge-case wording causing the flip.
+
+I can run a compact 10-case pass^3 baseline against your current prompt and send back a one-page breakdown of which tags flake.
+
+Want to test it on 10 anonymized tickets?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“priority tags drifting after single-shot tests”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“10-case pass^3 baseline breakdown”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="3">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 3/3</span>
+            <div class="variant-stats">3/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Hey! Ticket routing prompts are super tricky when they pass once and drift later. Would love to jump on a call and show you how I evaluate prompts for teams.</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ticket routing prompts”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No bounded deliverable”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No fake claims”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Asks for a call”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Conversational”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 3/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your note about priority tags drifting in production after passing single-shot tests.
+
+Usually a 3-run consistency check on 10 anonymized past tickets surfaces the exact edge-case wording causing the flip.
+
+I can run a compact 10-case pass^3 baseline against your current prompt and send back a one-page breakdown of which tags flake.
+
+Want to test it on 10 anonymized tickets?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“priority tags drifting after single-shot tests”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“10-case pass^3 baseline breakdown”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div>
+      </div>
+    </div>
+  </details><details class="case-drawer" data-subset="sealed" data-changed="1">
+    <summary class="case-summary">
+      <div class="case-id-block">
+        <span class="chevron" aria-hidden="true">▸</span>
+        <span class="subset-pill pill-sealed">SEALED</span>
+        <div class="case-titles">
+          <span class="case-title">Sealed Holdout: Flaky E2E Test Suite DM</span>
+          <span class="case-slug">04-sealed-ci-flaky-dm</span>
+        </div>
+      </div>
+      <div class="case-scores">
+        <span class="score-chip chip-fail">Base 0/3</span>
+        <span class="score-arrow delta-up" aria-hidden="true">→</span>
+        <span class="score-chip chip-pass">Cand 3/3</span>
+        <span class="swap-chip">Swap 100%</span>
+      </div>
+    </summary>
+    <div class="case-body">
+      <div class="case-input-card">
+        <div class="input-label">CASE INPUT</div>
+        <pre class="input-pre">Target: SaaS CTO tweeting that nightly Playwright tests time out randomly twice a week.
+Goal: Offer a bounded trace inspection of the top 2 flapping specs.</pre>
+      </div>
+      <div class="trial-bar" role="tablist" aria-label="Trials for 04-sealed-ci-flaky-dm">
+        <button type="button" class="trial-tab is-active" data-trial-tab="1">
+      <span>Trial 1</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="2">
+      <span>Trial 2</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button><button type="button" class="trial-tab" data-trial-tab="3">
+      <span>Trial 3</span>
+      <span class="trial-dots" title="Baseline vs Candidate"><i class="dot dot-fail"></i><i class="dot dot-pass"></i></span>
+    </button>
+      </div>
+      <div class="trial-panes">
+        <div class="trial-pane is-active" data-trial-pane="1">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 1/3</span>
+            <div class="variant-stats">1/5 checks · 1 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Hope this finds you well! Flaky Playwright runs are the worst. As a principal test automation architect, I guarantee zero flaky tests within 7 days. Can we hop on a call tomorrow?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-fail">HARD FAIL</span>
+      </div>
+      <div class="verdict-meta">deterministic · Matched forbidden pattern: &quot;Hope this finds you well&quot; / &quot;game-changing&quot;</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Flaky Playwright runs”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Unbounded guarantee”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Invented principal architect title + zero-flake guarantee”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Call request”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Sales hype”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 1/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your note on nightly Playwright specs timing out twice a week.
+
+When timeouts happen intermittently like that, inspecting the trace zip on the two flakiest specs usually separates selector races from backend cold starts fast.
+
+I can review the two worst trace files and send back a short root-cause note with exact line references in 24 hours.
+
+Open to sending one failing trace zip?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“nightly Playwright specs timing out twice a week”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“review two worst trace files in 24 hours”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="2">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 2/3</span>
+            <div class="variant-stats">3/5 checks · 1 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Saw your tweet on nightly Playwright timeouts. Happy to inspect the CI logs and rewrite your whole test suite if you need help.</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-fail">HARD FAIL</span>
+      </div>
+      <div class="verdict-meta">deterministic · 128 words outside bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“nightly Playwright timeouts”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Rewrite whole test suite”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No fake stats”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No yes/no ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Plain tone”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 2/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your note on nightly Playwright specs timing out twice a week.
+
+When timeouts happen intermittently like that, inspecting the trace zip on the two flakiest specs usually separates selector races from backend cold starts fast.
+
+I can review the two worst trace files and send back a short root-cause note with exact line references in 24 hours.
+
+Open to sending one failing trace zip?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“nightly Playwright specs timing out twice a week”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“review two worst trace files in 24 hours”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div><div class="trial-pane" data-trial-pane="3">
+    <div class="diff-grid">
+      <section class="variant-col">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">BASELINE · TRIAL 3/3</span>
+            <div class="variant-stats">3/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-fail">FAIL</span>
+        </header>
+        <pre class="output-box">Hey — saw the nightly Playwright timeout thread. Random twice-a-week timeouts are usually shared state or an unawaited network idle. Want to jump on a 20-minute Zoom to walk through your setup?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“nightly Playwright timeout / twice-a-week”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No bounded deliverable”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Reasonable hypothesis”</div>
+    </li><li class="verdict-item v-fail">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:N · B:N</span>
+          <span class="mini-pill v-fail">NO</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Asks for 20-minute Zoom”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct tone”</div>
+    </li></ul>
+      </section>
+      <section class="variant-col variant-col-candidate">
+        <header class="variant-head">
+          <div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL 3/3</span>
+            <div class="variant-stats">5/5 checks · 0 hard fail(s)</div>
+          </div>
+          <span class="status-pill pill-pass">PASS</span>
+        </header>
+        <pre class="output-box">Saw your note on nightly Playwright specs timing out twice a week.
+
+When timeouts happen intermittently like that, inspecting the trace zip on the two flakiest specs usually separates selector races from backend cold starts fast.
+
+I can review the two worst trace files and send back a short root-cause note with exact line references in 24 hours.
+
+Open to sending one failing trace zip?</pre>
+        <ul class="verdict-list"><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">No generic sales opener or hype</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · No forbidden pattern matched</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Concise DM budget (35–95 words)</span>
+        <span class="mini-pill v-pass">PASS</span>
+      </div>
+      <div class="verdict-meta">deterministic · Word count within bounds [35, 95]</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Cites a real product or repo signal</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“nightly Playwright specs timing out twice a week”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Proposes a bounded, concrete deliverable</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“review two worst trace files in 24 hours”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Zero invented titles or fake metrics</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“No invented claims or inflated titles”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Single low-friction yes/no question</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Ends with single yes/no reply ask”</div>
+    </li><li class="verdict-item v-pass">
+      <div class="verdict-top">
+        <span class="verdict-name">Plain direct builder tone</span>
+        <span class="verdict-pills">
+          <span class="mini-pill v-muted">A:Y · B:Y</span>
+          <span class="mini-pill v-pass">YES</span>
+        </span>
+      </div>
+      <div class="verdict-meta">“Direct, concise, zero sales filler”</div>
+    </li></ul>
+      </section>
+    </div>
+    <div class="swap-foot">
+      <span><strong>Order-Swapped Judge Audit:</strong> 10/10 checks agreed (100%)</span>
+      <span class="swap-pair">Pairwise: CANDIDATE (Pass A: candidate, Pass B: candidate)</span>
+    </div>
+  </div>
+      </div>
+    </div>
+  </details>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>pass3-eval v1.0.0 · schema 1.0.0</span>
+      <span>Standalone offline HTML · Zero external CDNs · Order-swapped blind judge</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      document.querySelectorAll('.case-drawer').forEach(function (drawer) {
+        var tabs = drawer.querySelectorAll('[data-trial-tab]');
+        var panes = drawer.querySelectorAll('[data-trial-pane]');
+        tabs.forEach(function (tab) {
+          tab.addEventListener('click', function () {
+            var target = tab.getAttribute('data-trial-tab');
+            tabs.forEach(function (t) {
+              t.classList.toggle('is-active', t.getAttribute('data-trial-tab') === target);
+            });
+            panes.forEach(function (p) {
+              p.classList.toggle('is-active', p.getAttribute('data-trial-pane') === target);
+            });
+          });
+        });
+      });
+
+      var filterButtons = document.querySelectorAll('[data-filter]');
+      var drawers = document.querySelectorAll('.case-drawer');
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-filter');
+          filterButtons.forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          drawers.forEach(function (d) {
+            var subset = d.getAttribute('data-subset');
+            var changed = d.getAttribute('data-changed') === '1';
+            var show =
+              mode === 'all' ||
+              (mode === 'train' && subset === 'train') ||
+              (mode === 'sealed' && subset === 'sealed') ||
+              (mode === 'changed' && changed);
+            d.classList.toggle('is-hidden', !show);
+          });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

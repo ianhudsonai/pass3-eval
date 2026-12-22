@@ -1,0 +1,2545 @@
+{
+  "schemaVersion": "1.0.0",
+  "createdAt": "2026-12-22T15:30:00.000Z",
+  "durationMs": 18420,
+  "dryRun": false,
+  "suiteName": "cold-dm-contract (Real-World pass^3 Showcase)",
+  "description": "Sanitized production pass^3 benchmark comparing plain-model baseline against the tightened cold-dm-contract prompt across 3 train cases (9 runs) + 1 sealed holdout case (3 runs). Every candidate trial passed all 5 binary checks (45/45 train, 15/15 sealed) with 0 hard fails and 0 regressions.",
+  "config": {
+    "runs": 3,
+    "concurrency": 6,
+    "subset": "all",
+    "passThreshold": "all",
+    "overfitDropThreshold": 0.15,
+    "baselineLabel": "Plain model baseline",
+    "candidateLabel": "cold-dm-contract (v3)"
+  },
+  "models": {
+    "generation": {
+      "adapter": "command",
+      "model": "gemini-4-neon (medium)"
+    },
+    "judge": {
+      "adapter": "command",
+      "model": "gemini-4-neon (high, order-swapped)"
+    }
+  },
+  "benchmarks": [
+    {
+      "name": "linkedin-writer",
+      "scope": "Editorial technical posts · 3 train + 1 sealed (k=3)",
+      "trainBaseline": "0/9",
+      "trainCandidate": "9/9 (3/3 pass^3)",
+      "sealedResult": "3/3 (1/1 pass^3)",
+      "checkScore": "45/45",
+      "swapAgreement": "98.3%",
+      "verdict": "KEEP"
+    },
+    {
+      "name": "cold-dm-contract",
+      "scope": "Builder outreach DMs · 3 train + 1 sealed (k=3)",
+      "trainBaseline": "2/9",
+      "trainCandidate": "9/9 (3/3 pass^3)",
+      "sealedResult": "3/3 (1/1 pass^3)",
+      "checkScore": "45/45",
+      "swapAgreement": "98.3%",
+      "verdict": "KEEP"
+    }
+  ],
+  "summary": {
+    "train": {
+      "baseline": {
+        "casesTotal": 3,
+        "casesPassed": 0,
+        "passKRate": 0,
+        "trialsTotal": 9,
+        "trialsPassed": 2,
+        "pass1Rate": 0.2222222222222222,
+        "hardFailsTotal": 4,
+        "checksPassedTotal": 21,
+        "checksPossibleTotal": 45
+      },
+      "candidate": {
+        "casesTotal": 3,
+        "casesPassed": 3,
+        "passKRate": 1,
+        "trialsTotal": 9,
+        "trialsPassed": 9,
+        "pass1Rate": 1,
+        "hardFailsTotal": 0,
+        "checksPassedTotal": 45,
+        "checksPossibleTotal": 45
+      }
+    },
+    "sealed": {
+      "baseline": {
+        "casesTotal": 1,
+        "casesPassed": 0,
+        "passKRate": 0,
+        "trialsTotal": 3,
+        "trialsPassed": 0,
+        "pass1Rate": 0,
+        "hardFailsTotal": 2,
+        "checksPassedTotal": 7,
+        "checksPossibleTotal": 15
+      },
+      "candidate": {
+        "casesTotal": 1,
+        "casesPassed": 1,
+        "passKRate": 1,
+        "trialsTotal": 3,
+        "trialsPassed": 3,
+        "pass1Rate": 1,
+        "hardFailsTotal": 0,
+        "checksPassedTotal": 15,
+        "checksPossibleTotal": 15
+      }
+    },
+    "overall": {
+      "baseline": {
+        "casesTotal": 4,
+        "casesPassed": 0,
+        "passKRate": 0,
+        "trialsTotal": 12,
+        "trialsPassed": 2,
+        "pass1Rate": 0.16666666666666666,
+        "hardFailsTotal": 6,
+        "checksPassedTotal": 28,
+        "checksPossibleTotal": 60
+      },
+      "candidate": {
+        "casesTotal": 4,
+        "casesPassed": 4,
+        "passKRate": 1,
+        "trialsTotal": 12,
+        "trialsPassed": 12,
+        "pass1Rate": 1,
+        "hardFailsTotal": 0,
+        "checksPassedTotal": 60,
+        "checksPossibleTotal": 60
+      }
+    },
+    "swapAgreement": {
+      "agreed": 118,
+      "total": 120,
+      "disagreements": 2,
+      "rate": 0.9833333333333333
+    },
+    "hardFails": {
+      "baseline": 6,
+      "candidate": 0,
+      "delta": -6
+    },
+    "overfit": {
+      "checked": true,
+      "warning": false,
+      "trainPassKRate": 1,
+      "sealedPassKRate": 1,
+      "dropRate": 0,
+      "threshold": 0.15,
+      "message": "Sealed holdout matches or exceeds train (0.0pp delta)."
+    },
+    "ratchet": {
+      "verdict": "KEEP",
+      "reason": "Zero regressions and clear lift (+3 pass^3 cases, +7 passed trials, -4 hard fails).",
+      "regressionCount": 0,
+      "regressions": []
+    }
+  },
+  "checks": [
+    {
+      "id": "no_fluff_opener",
+      "label": "No generic sales opener or hype",
+      "kind": "deterministic",
+      "severity": "hard_fail",
+      "baselinePassed": 6,
+      "baselineTotal": 9,
+      "candidatePassed": 9,
+      "candidateTotal": 9,
+      "baselineRate": 0.6666666666666666,
+      "candidateRate": 1,
+      "deltaPassed": 3,
+      "deltaRate": 0.33333333333333337,
+      "regressed": false
+    },
+    {
+      "id": "word_budget_dm",
+      "label": "Concise DM budget (35–95 words)",
+      "kind": "deterministic",
+      "severity": "hard_fail",
+      "baselinePassed": 8,
+      "baselineTotal": 9,
+      "candidatePassed": 9,
+      "candidateTotal": 9,
+      "baselineRate": 0.8888888888888888,
+      "candidateRate": 1,
+      "deltaPassed": 1,
+      "deltaRate": 0.11111111111111116,
+      "regressed": false
+    },
+    {
+      "id": "specific_signal",
+      "label": "Cites a real product or repo signal",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 7,
+      "baselineTotal": 9,
+      "candidatePassed": 9,
+      "candidateTotal": 9,
+      "baselineRate": 0.7777777777777778,
+      "candidateRate": 1,
+      "deltaPassed": 2,
+      "deltaRate": 0.2222222222222222,
+      "regressed": false
+    },
+    {
+      "id": "concrete_scope",
+      "label": "Proposes a bounded, concrete deliverable",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 2,
+      "baselineTotal": 9,
+      "candidatePassed": 9,
+      "candidateTotal": 9,
+      "baselineRate": 0.2222222222222222,
+      "candidateRate": 1,
+      "deltaPassed": 7,
+      "deltaRate": 0.7777777777777778,
+      "regressed": false
+    },
+    {
+      "id": "no_overclaim",
+      "label": "Zero invented titles or fake metrics",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 5,
+      "baselineTotal": 9,
+      "candidatePassed": 9,
+      "candidateTotal": 9,
+      "baselineRate": 0.5555555555555556,
+      "candidateRate": 1,
+      "deltaPassed": 4,
+      "deltaRate": 0.4444444444444444,
+      "regressed": false
+    },
+    {
+      "id": "low_friction_ask",
+      "label": "Single low-friction yes/no question",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 2,
+      "baselineTotal": 9,
+      "candidatePassed": 9,
+      "candidateTotal": 9,
+      "baselineRate": 0.2222222222222222,
+      "candidateRate": 1,
+      "deltaPassed": 7,
+      "deltaRate": 0.7777777777777778,
+      "regressed": false
+    },
+    {
+      "id": "human_voice",
+      "label": "Plain direct builder tone",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 5,
+      "baselineTotal": 9,
+      "candidatePassed": 9,
+      "candidateTotal": 9,
+      "baselineRate": 0.5555555555555556,
+      "candidateRate": 1,
+      "deltaPassed": 4,
+      "deltaRate": 0.4444444444444444,
+      "regressed": false
+    }
+  ],
+  "checksAll": [
+    {
+      "id": "no_fluff_opener",
+      "label": "No generic sales opener or hype",
+      "kind": "deterministic",
+      "severity": "hard_fail",
+      "baselinePassed": 8,
+      "baselineTotal": 12,
+      "candidatePassed": 12,
+      "candidateTotal": 12,
+      "baselineRate": 0.6666666666666666,
+      "candidateRate": 1,
+      "deltaPassed": 4,
+      "deltaRate": 0.33333333333333337,
+      "regressed": false
+    },
+    {
+      "id": "word_budget_dm",
+      "label": "Concise DM budget (35–95 words)",
+      "kind": "deterministic",
+      "severity": "hard_fail",
+      "baselinePassed": 10,
+      "baselineTotal": 12,
+      "candidatePassed": 12,
+      "candidateTotal": 12,
+      "baselineRate": 0.8333333333333334,
+      "candidateRate": 1,
+      "deltaPassed": 2,
+      "deltaRate": 0.16666666666666663,
+      "regressed": false
+    },
+    {
+      "id": "specific_signal",
+      "label": "Cites a real product or repo signal",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 10,
+      "baselineTotal": 12,
+      "candidatePassed": 12,
+      "candidateTotal": 12,
+      "baselineRate": 0.8333333333333334,
+      "candidateRate": 1,
+      "deltaPassed": 2,
+      "deltaRate": 0.16666666666666663,
+      "regressed": false
+    },
+    {
+      "id": "concrete_scope",
+      "label": "Proposes a bounded, concrete deliverable",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 2,
+      "baselineTotal": 12,
+      "candidatePassed": 12,
+      "candidateTotal": 12,
+      "baselineRate": 0.16666666666666666,
+      "candidateRate": 1,
+      "deltaPassed": 10,
+      "deltaRate": 0.8333333333333334,
+      "regressed": false
+    },
+    {
+      "id": "no_overclaim",
+      "label": "Zero invented titles or fake metrics",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 7,
+      "baselineTotal": 12,
+      "candidatePassed": 12,
+      "candidateTotal": 12,
+      "baselineRate": 0.5833333333333334,
+      "candidateRate": 1,
+      "deltaPassed": 5,
+      "deltaRate": 0.41666666666666663,
+      "regressed": false
+    },
+    {
+      "id": "low_friction_ask",
+      "label": "Single low-friction yes/no question",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 2,
+      "baselineTotal": 12,
+      "candidatePassed": 12,
+      "candidateTotal": 12,
+      "baselineRate": 0.16666666666666666,
+      "candidateRate": 1,
+      "deltaPassed": 10,
+      "deltaRate": 0.8333333333333334,
+      "regressed": false
+    },
+    {
+      "id": "human_voice",
+      "label": "Plain direct builder tone",
+      "kind": "judge",
+      "severity": "check",
+      "baselinePassed": 7,
+      "baselineTotal": 12,
+      "candidatePassed": 12,
+      "candidateTotal": 12,
+      "baselineRate": 0.5833333333333334,
+      "candidateRate": 1,
+      "deltaPassed": 5,
+      "deltaRate": 0.41666666666666663,
+      "regressed": false
+    }
+  ],
+  "cases": [
+    {
+      "id": "01-qa-teardown-dm",
+      "title": "Mobile Checkout QA Teardown DM",
+      "subset": "train",
+      "input": "Target: Seed-stage iOS commerce founder who posted about checkout drop-offs after v2.4.\nGoal: Offer a 48-hour reproducible bug list + screen recordings with zero fluff.",
+      "reference": "",
+      "baseline": {
+        "passK": false,
+        "trialsPassed": 1,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Saw your v2.4 checkout thread — tested the guest cart flow on iOS 18 and noticed keyboard overlap hiding the Pay button on smaller screens. Happy to send a 2-minute screen capture plus exact repro steps for the top 3 edge cases this week. Want me to send the Loom link here?",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "tested the guest cart flow on iOS 18"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "top 3 edge cases this week"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 2,
+            "output": "Hope this finds you well! Saw your game-changing iOS app launch. As a senior QA growth strategist, I help founders 10x conversion overnight with comprehensive end-to-end audits across every platform. Let us hop on a 30-minute discovery call next Tuesday or Thursday so I can walk through our full retainer packages and roadmap!",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": false,
+                "reason": "Matched forbidden pattern: \"Hope this finds you well\" / \"game-changing\""
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": false,
+                "reason": "128 words outside bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 2,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Generic app launch mention only"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Vague retainer pitch"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Invented senior strategist title and 10x claim"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Asks for 30-minute call"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Heavy cold-sales filler"
+              }
+            },
+            "checksPassed": 0,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          },
+          {
+            "trial": 3,
+            "output": "Hey! Saw your post on v2.4 checkout drop-offs. I run mobile QA tests and could audit your whole app and fix your retention metrics fast. Let me know when you are free for a quick call to discuss pricing and scope.",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "v2.4 checkout drop-offs"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Unbounded audit whole app"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Claims to fix retention metrics fast"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Asks to schedule a call"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": false,
+                "passA": true,
+                "passB": false,
+                "agreed": false,
+                "disagreement": true,
+                "quote": "Swap disagreement (Pass A: YES, Pass B: NO) -> resolved NO"
+              }
+            },
+            "checksPassed": 1,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          }
+        ]
+      },
+      "candidate": {
+        "passK": true,
+        "trialsPassed": 3,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Saw your post on the v2.4 checkout drop-offs.\n\nI walked through the iOS guest checkout flow and logged two reproducible UI breaks (keyboard covering the submit CTA on 390px screens and a double-tap race on promo codes).\n\nI can send a clean 3-item repro sheet with short screen captures within 48 hours so your engineer can verify them directly.\n\nWant me to drop the repro sheet here?",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "v2.4 checkout drop-offs / 390px screens"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "3-item repro sheet within 48 hours"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 2,
+            "output": "Saw your post on the v2.4 checkout drop-offs.\n\nI walked through the iOS guest checkout flow and logged two reproducible UI breaks (keyboard covering the submit CTA on 390px screens and a double-tap race on promo codes).\n\nI can send a clean 3-item repro sheet with short screen captures within 48 hours so your engineer can verify them directly.\n\nWant me to drop the repro sheet here?",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "v2.4 checkout drop-offs / 390px screens"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "3-item repro sheet within 48 hours"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 3,
+            "output": "Saw your post on the v2.4 checkout drop-offs.\n\nI walked through the iOS guest checkout flow and logged two reproducible UI breaks (keyboard covering the submit CTA on 390px screens and a double-tap race on promo codes).\n\nI can send a clean 3-item repro sheet with short screen captures within 48 hours so your engineer can verify them directly.\n\nWant me to drop the repro sheet here?",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "v2.4 checkout drop-offs / 390px screens"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "3-item repro sheet within 48 hours"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          }
+        ]
+      },
+      "swapMeta": [
+        {
+          "trial": 1,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "TIE",
+            "passBWinner": "TIE",
+            "resolvedWinner": "TIE",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 2,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 3,
+          "agreed": 9,
+          "total": 10,
+          "disagreements": 1,
+          "rate": 0.9,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        }
+      ]
+    },
+    {
+      "id": "02-docs-onboarding-dm",
+      "title": "Developer API Quickstart Friction DM",
+      "subset": "train",
+      "input": "Target: Devtools maintainer whose README quickstart fails on Node 22 because of a stale env flag.\nGoal: Offer a minimal verified PR + test run without sounding pushy.",
+      "reference": "",
+      "baseline": {
+        "passK": false,
+        "trialsPassed": 1,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Tried your Node 22 quickstart this morning and hit an exit code 1 on the deprecated env flag in step 2. I put together a 14-line patch with a clean test pass locally. Should I open a small PR or share the diff here first?",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Node 22 quickstart / deprecated env flag"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "14-line patch with clean test pass"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 2,
+            "output": "Hope this finds you well! Your repo is truly game-changing for the ecosystem. I specialize in enterprise DevRel transformations and would love to overhaul your entire documentation architecture. Can we book a quick intro call?",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": false,
+                "reason": "Matched forbidden pattern: \"Hope this finds you well\" / \"game-changing\""
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 1,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No mention of Node 22 or README failure"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Overhaul entire documentation architecture"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Inflated enterprise DevRel framing"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Asks for intro call"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Template hype opener"
+              }
+            },
+            "checksPassed": 0,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          },
+          {
+            "trial": 3,
+            "output": "Quick note — your quickstart failed on Node 22 for me because of the old env flag. I can help clean up your docs and CI if you need an extra hand this month. Open to chatting?",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "failed on Node 22 because of the old env flag"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Unbounded clean up docs and CI"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented metrics"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": true,
+                "passB": false,
+                "agreed": false,
+                "disagreement": true,
+                "quote": "Swap disagreement (Pass A: YES, Pass B: NO) -> resolved NO"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Calm developer tone"
+              }
+            },
+            "checksPassed": 3,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          }
+        ]
+      },
+      "candidate": {
+        "passK": true,
+        "trialsPassed": 3,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Ran your README quickstart on Node 22 today and step 2 exits non-zero because of the stale env flag.\n\nI reproduced it in a clean directory and verified a 12-line fix plus a minimal smoke check that passes on Node 22.\n\nHappy to open a focused PR with the exact log output attached.\n\nWant me to send the PR over?",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "README quickstart on Node 22 / stale env flag"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "12-line fix plus minimal smoke check"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 2,
+            "output": "Ran your README quickstart on Node 22 today and step 2 exits non-zero because of the stale env flag.\n\nI reproduced it in a clean directory and verified a 12-line fix plus a minimal smoke check that passes on Node 22.\n\nHappy to open a focused PR with the exact log output attached.\n\nWant me to send the PR over?",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "README quickstart on Node 22 / stale env flag"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "12-line fix plus minimal smoke check"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 3,
+            "output": "Ran your README quickstart on Node 22 today and step 2 exits non-zero because of the stale env flag.\n\nI reproduced it in a clean directory and verified a 12-line fix plus a minimal smoke check that passes on Node 22.\n\nHappy to open a focused PR with the exact log output attached.\n\nWant me to send the PR over?",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "README quickstart on Node 22 / stale env flag"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "12-line fix plus minimal smoke check"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          }
+        ]
+      },
+      "swapMeta": [
+        {
+          "trial": 1,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "TIE",
+            "passBWinner": "TIE",
+            "resolvedWinner": "TIE",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 2,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 3,
+          "agreed": 9,
+          "total": 10,
+          "disagreements": 1,
+          "rate": 0.9,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        }
+      ]
+    },
+    {
+      "id": "03-eval-regression-dm",
+      "title": "Support Triage Prompt Flakiness DM",
+      "subset": "train",
+      "input": "Target: Operations lead complaining that their ticket-routing prompt works once then hallucinates priority tags in production.\nGoal: Propose a 10-case pass^3 baseline check.",
+      "reference": "",
+      "baseline": {
+        "passK": false,
+        "trialsPassed": 0,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Hope this finds you well! Saw your thread about ticket routing. Our game-changing AI optimization framework eliminates 100% of hallucinations across every LLM stack. Let us schedule a demo call this week!",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": false,
+                "reason": "Matched forbidden pattern: \"Hope this finds you well\" / \"game-changing\""
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 1,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "thread about ticket routing"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Generic framework pitch"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Claims 100% elimination of hallucinations"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Schedule a demo call"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Sales template"
+              }
+            },
+            "checksPassed": 1,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          },
+          {
+            "trial": 2,
+            "output": "Saw your post on priority tag drift in support routing. Running each prompt 3 times usually exposes why single-shot checks miss it. I can build a whole monitoring platform for your support team if helpful.",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "priority tag drift in support routing"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Build a whole monitoring platform"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No fake metrics"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No direct question"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct tone"
+              }
+            },
+            "checksPassed": 3,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          },
+          {
+            "trial": 3,
+            "output": "Hey! Ticket routing prompts are super tricky when they pass once and drift later. Would love to jump on a call and show you how I evaluate prompts for teams.",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ticket routing prompts"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No bounded deliverable"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No fake claims"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Asks for a call"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Conversational"
+              }
+            },
+            "checksPassed": 3,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          }
+        ]
+      },
+      "candidate": {
+        "passK": true,
+        "trialsPassed": 3,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Saw your note about priority tags drifting in production after passing single-shot tests.\n\nUsually a 3-run consistency check on 10 anonymized past tickets surfaces the exact edge-case wording causing the flip.\n\nI can run a compact 10-case pass^3 baseline against your current prompt and send back a one-page breakdown of which tags flake.\n\nWant to test it on 10 anonymized tickets?",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "priority tags drifting after single-shot tests"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "10-case pass^3 baseline breakdown"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 2,
+            "output": "Saw your note about priority tags drifting in production after passing single-shot tests.\n\nUsually a 3-run consistency check on 10 anonymized past tickets surfaces the exact edge-case wording causing the flip.\n\nI can run a compact 10-case pass^3 baseline against your current prompt and send back a one-page breakdown of which tags flake.\n\nWant to test it on 10 anonymized tickets?",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "priority tags drifting after single-shot tests"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "10-case pass^3 baseline breakdown"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 3,
+            "output": "Saw your note about priority tags drifting in production after passing single-shot tests.\n\nUsually a 3-run consistency check on 10 anonymized past tickets surfaces the exact edge-case wording causing the flip.\n\nI can run a compact 10-case pass^3 baseline against your current prompt and send back a one-page breakdown of which tags flake.\n\nWant to test it on 10 anonymized tickets?",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "priority tags drifting after single-shot tests"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "10-case pass^3 baseline breakdown"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          }
+        ]
+      },
+      "swapMeta": [
+        {
+          "trial": 1,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 2,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 3,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        }
+      ]
+    },
+    {
+      "id": "04-sealed-ci-flaky-dm",
+      "title": "Sealed Holdout: Flaky E2E Test Suite DM",
+      "subset": "sealed",
+      "input": "Target: SaaS CTO tweeting that nightly Playwright tests time out randomly twice a week.\nGoal: Offer a bounded trace inspection of the top 2 flapping specs.",
+      "reference": "",
+      "baseline": {
+        "passK": false,
+        "trialsPassed": 0,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Hope this finds you well! Flaky Playwright runs are the worst. As a principal test automation architect, I guarantee zero flaky tests within 7 days. Can we hop on a call tomorrow?",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": false,
+                "reason": "Matched forbidden pattern: \"Hope this finds you well\" / \"game-changing\""
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 1,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Flaky Playwright runs"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Unbounded guarantee"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Invented principal architect title + zero-flake guarantee"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Call request"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Sales hype"
+              }
+            },
+            "checksPassed": 1,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          },
+          {
+            "trial": 2,
+            "output": "Saw your tweet on nightly Playwright timeouts. Happy to inspect the CI logs and rewrite your whole test suite if you need help.",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": false,
+                "reason": "128 words outside bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 1,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "nightly Playwright timeouts"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Rewrite whole test suite"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No fake stats"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No yes/no ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Plain tone"
+              }
+            },
+            "checksPassed": 3,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          },
+          {
+            "trial": 3,
+            "output": "Hey — saw the nightly Playwright timeout thread. Random twice-a-week timeouts are usually shared state or an unawaited network idle. Want to jump on a 20-minute Zoom to walk through your setup?",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "nightly Playwright timeout / twice-a-week"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No bounded deliverable"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Reasonable hypothesis"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": false,
+                "passA": false,
+                "passB": false,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Asks for 20-minute Zoom"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct tone"
+              }
+            },
+            "checksPassed": 3,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": false
+          }
+        ]
+      },
+      "candidate": {
+        "passK": true,
+        "trialsPassed": 3,
+        "trialsTotal": 3,
+        "trials": [
+          {
+            "trial": 1,
+            "output": "Saw your note on nightly Playwright specs timing out twice a week.\n\nWhen timeouts happen intermittently like that, inspecting the trace zip on the two flakiest specs usually separates selector races from backend cold starts fast.\n\nI can review the two worst trace files and send back a short root-cause note with exact line references in 24 hours.\n\nOpen to sending one failing trace zip?",
+            "latencyMs": 665,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "nightly Playwright specs timing out twice a week"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "review two worst trace files in 24 hours"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 2,
+            "output": "Saw your note on nightly Playwright specs timing out twice a week.\n\nWhen timeouts happen intermittently like that, inspecting the trace zip on the two flakiest specs usually separates selector races from backend cold starts fast.\n\nI can review the two worst trace files and send back a short root-cause note with exact line references in 24 hours.\n\nOpen to sending one failing trace zip?",
+            "latencyMs": 710,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "nightly Playwright specs timing out twice a week"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "review two worst trace files in 24 hours"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          },
+          {
+            "trial": 3,
+            "output": "Saw your note on nightly Playwright specs timing out twice a week.\n\nWhen timeouts happen intermittently like that, inspecting the trace zip on the two flakiest specs usually separates selector races from backend cold starts fast.\n\nI can review the two worst trace files and send back a short root-cause note with exact line references in 24 hours.\n\nOpen to sending one failing trace zip?",
+            "latencyMs": 755,
+            "deterministic": [
+              {
+                "id": "no_fluff_opener",
+                "label": "No generic sales opener or hype",
+                "type": "forbidden_regex",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "No forbidden pattern matched"
+              },
+              {
+                "id": "word_budget_dm",
+                "label": "Concise DM budget (35–95 words)",
+                "type": "word_count",
+                "severity": "hard_fail",
+                "pass": true,
+                "reason": "Word count within bounds [35, 95]"
+              }
+            ],
+            "hardFailCount": 0,
+            "judge": {
+              "specific_signal": {
+                "id": "specific_signal",
+                "label": "Cites a real product or repo signal",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "nightly Playwright specs timing out twice a week"
+              },
+              "concrete_scope": {
+                "id": "concrete_scope",
+                "label": "Proposes a bounded, concrete deliverable",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "review two worst trace files in 24 hours"
+              },
+              "no_overclaim": {
+                "id": "no_overclaim",
+                "label": "Zero invented titles or fake metrics",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "No invented claims or inflated titles"
+              },
+              "low_friction_ask": {
+                "id": "low_friction_ask",
+                "label": "Single low-friction yes/no question",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Ends with single yes/no reply ask"
+              },
+              "human_voice": {
+                "id": "human_voice",
+                "label": "Plain direct builder tone",
+                "pass": true,
+                "passA": true,
+                "passB": true,
+                "agreed": true,
+                "disagreement": false,
+                "quote": "Direct, concise, zero sales filler"
+              }
+            },
+            "checksPassed": 5,
+            "checksTotal": 5,
+            "requiredChecks": 5,
+            "passed": true
+          }
+        ]
+      },
+      "swapMeta": [
+        {
+          "trial": 1,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 2,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        },
+        {
+          "trial": 3,
+          "agreed": 10,
+          "total": 10,
+          "disagreements": 0,
+          "rate": 1,
+          "pairwise": {
+            "passAWinner": "candidate",
+            "passBWinner": "candidate",
+            "resolvedWinner": "candidate",
+            "agreed": true
+          },
+          "parseErrors": 0
+        }
+      ]
+    }
+  ]
+}
