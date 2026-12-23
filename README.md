@@ -24,6 +24,20 @@ npx pass3-eval report runs/<timestamp>/results.json --format markdown --out summ
 
 Open `report.html` directly in any browser — it is a single self-contained offline file with zero external CDNs.
 
+### Interactive Zero-Backend Browser Playground (`examples/playground/index.html`)
+
+Want to see `pass^3`, order-swapped judging, strict zero-regression ratchets, and `sealed.txt` anti-overfit gates react in real time before installing anything? Open [`examples/playground/index.html`](examples/playground/index.html) directly in any browser (zero external CDNs, works 100% offline or hosted on GitHub Pages):
+
+```bash
+# Option 1: open the self-contained HTML file directly in your browser
+open examples/playground/index.html
+
+# Option 2: serve locally on 127.0.0.1:4173 (zero dependencies)
+npm run playground
+```
+
+Switch between 3 real scenarios (**Live `pr` Skill Regression Catch**, **Position-Bias Judge Trap**, and **Overfit Prompt Catch via `sealed.txt`**), toggle `k=1 (pass@1)` vs `k=3 (pass^3)` or **Order-Swapping ON/OFF**, click individual trial/judge/hard-fail switches, and watch the live GitHub PR Markdown summary update instantaneously.
+
 ---
 
 ## Why `pass@1` Lies
@@ -161,9 +175,16 @@ jobs:
       config: evals/my-skill/pass3.config.json
       runs: 3
       fail-on-reject: true
+      pass3-spec: pass3-eval@1.1.0 # pin an exact version in production CI
     secrets:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
 ```
+
+### Security & Trust Boundary
+
+- **Subprocess execution (`command` adapter & `script` checks):** Both the `command` adapter (`src/adapters/command.mjs`) and `script` deterministic checks (`src/checks.mjs`) default safely to `shell: false` (no shell interpolation), inherit `process.env` when invoked, and execute user-configured local commands/scripts.
+- **Treat configs as executable code:** Only run trusted `pass3.config.json` and `checks.json` files. Never run untrusted pull-request configs in CI against privileged runners or exposed API secrets without human review or isolated, least-privilege CI permissions (`permissions: { contents: read }`).
+- **Pin production CI versions:** In `.github/workflows/reusable-pass3-eval.yml`, pin `pass3-spec` to an exact published version (for example, `pass3-eval@1.1.0`) rather than a floating major tag (`pass3-eval@1`).
 
 ---
 

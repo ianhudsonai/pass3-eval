@@ -27,7 +27,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.mjs",
-    "demo:report": "node ./bin/pass3-eval.mjs report ./examples/real-world-benchmarks/results.json --out ./examples/real-world-benchmarks/demo-report.html"
+    "demo:report": "node ./bin/pass3-eval.mjs report ./examples/real-world-benchmarks/results.json --out ./examples/real-world-benchmarks/demo-report.html",
+    "playground": "node -e \"import('node:http').then(async ({createServer})=>{const fs=await import('node:fs');const s=createServer((q,r)=>{r.writeHead(200,{'content-type':'text/html; charset=utf-8'});r.end(fs.readFileSync('examples/playground/index.html'));});s.listen(4173,'127.0.0.1',()=>console.log('pass3-eval playground: http://127.0.0.1:4173'));})\""
   },
   "keywords": [
     "llm-eval",

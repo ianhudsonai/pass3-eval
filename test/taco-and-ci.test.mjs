@@ -219,3 +219,47 @@ test('package.json maintains zero external runtime or dev dependencies', () => {
   assert.equal(Object.keys(pkg.devDependencies || {}).length, 0);
   assert.equal(pkg.type, 'module');
 });
+
+test('README documents Security & Trust Boundary and reusable workflow recommends pinning exact pass3-spec', () => {
+  const readme = readFileSync(resolve('README.md'), 'utf8');
+  const reusableYaml = readFileSync(resolve('.github/workflows/reusable-pass3-eval.yml'), 'utf8');
+
+  assert.match(readme, /### Security & Trust Boundary/);
+  assert.match(readme, /shell:\s*false/);
+  assert.match(readme, /process\.env/);
+  assert.match(readme, /untrusted/i);
+  assert.match(readme, /examples\/playground\/index\.html/);
+  assert.match(reusableYaml, /pass3-eval@1\.1\.0/);
+  assert.match(reusableYaml, /pin/i);
+});
+
+test('examples/playground/index.html is 100% offline zero-CDN with Régua palette, 3 scenarios, and zero privacy leaks', () => {
+  const playgroundPath = resolve('examples/playground/index.html');
+  assert.ok(existsSync(playgroundPath));
+
+  const html = readFileSync(playgroundPath, 'utf8');
+
+  // Zero external CDNs or network script/style imports
+  assert.doesNotMatch(html, /https?:\/\/(?:cdn|fonts|unpkg|jsdelivr|googleapis)/i);
+  assert.doesNotMatch(html, /<link[^>]+rel=["']stylesheet["']/i);
+  assert.doesNotMatch(html, /<script[^>]+src=/i);
+
+  // Dark-Editorial Régua design tokens
+  assert.match(html, /#0A0A0A/i);
+  assert.match(html, /#121212/i);
+  assert.match(html, /#F3D438/i);
+  assert.match(html, /#10C971/i);
+  assert.match(html, /#F43F5E/i);
+
+  // All 3 scenarios & key interactive controls present
+  assert.match(html, /Live pr Skill Regression Catch/);
+  assert.match(html, /Position-Bias Judge Trap/);
+  assert.match(html, /Overfit Prompt Catch \(sealed\.txt\)/);
+  assert.match(html, /Order-Swapped Judge/);
+  assert.match(html, /pass@1 Illusion/);
+  assert.match(html, /GitHub PR Comment Preview/);
+
+  // Zero local filesystem paths or personal email addresses
+  assert.doesNotMatch(html, /\/(?:Users|home)\//);
+  assert.doesNotMatch(html, /[a-z0-9._%+-]+@gmail\.com/i);
+});

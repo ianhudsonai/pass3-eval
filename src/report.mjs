@@ -14,28 +14,58 @@ export function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-function fmtPct(rate) {
-  if (rate === null || rate === undefined || Number.isNaN(rate)) return '—';
-  return `${(rate * 100).toFixed(rate === 0 || rate === 1 ? 0 : 1)}%`;
+function safeNumber(value, fallback = 0) {
+  if (typeof value === 'boolean' || value === null || value === undefined || value === '') {
+    return fallback;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : fallback;
 }
 
-function fmtSigned(n) {
+function safeInt(value, fallback = 0) {
+  return Math.trunc(safeNumber(value, fallback));
+}
+
+function safeCount(value, fallback = 0) {
+  const n = safeInt(value, fallback);
+  return n < 0 ? fallback : n;
+}
+
+function safeRate(value) {
+  if (typeof value === 'boolean' || value === null || value === undefined || value === '') {
+    return null;
+  }
+  const num = Number(value);
+  return Number.isFinite(num) ? num : null;
+}
+
+function fmtPct(rate) {
+  const n = safeRate(rate);
+  if (n === null) return '—';
+  return `${(n * 100).toFixed(n === 0 || n === 1 ? 0 : 1)}%`;
+}
+
+function fmtSigned(value) {
+  const n = safeNumber(value, 0);
   if (n > 0) return `+${n}`;
   return String(n);
 }
 
 function renderCheckBarSvg(check) {
   const width = 220;
-  const baseW = Math.round(Math.max(0, Math.min(1, check.baselineRate || 0)) * width);
-  const candW = Math.round(Math.max(0, Math.min(1, check.candidateRate || 0)) * width);
+  const baseRate = safeNumber(check.baselineRate, 0);
+  const candRate = safeNumber(check.candidateRate, 0);
+  const deltaPassed = safeNumber(check.deltaPassed, 0);
+  const baseW = Math.round(Math.max(0, Math.min(1, baseRate)) * width);
+  const candW = Math.round(Math.max(0, Math.min(1, candRate)) * width);
   const candColor = check.regressed
     ? '#FF6B61'
-    : check.deltaPassed > 0
+    : deltaPassed > 0
       ? '#5EDB82'
       : '#F3D438';
 
   return `<svg class="bar-svg" viewBox="0 0 ${width} 26" width="100%" height="26" role="img" aria-label="${escapeHtml(
-    `${check.label}: baseline ${fmtPct(check.baselineRate)}, candidate ${fmtPct(check.candidateRate)}`
+    `${check.label || check.id}: baseline ${fmtPct(baseRate)}, candidate ${fmtPct(candRate)}`
   )}">
     <rect x="0" y="2" width="${width}" height="8" rx="4" fill="#232328" />
     <rect x="0" y="2" width="${baseW}" height="8" rx="4" fill="#6E6B65" />
@@ -83,23 +113,36 @@ function renderTrialPane(caseItem, trialIdx, runs) {
   const swap = caseItem.swapMeta?.[trialIdx];
   if (!baseTrial || !candTrial) return '';
 
+  const runsSafe = Math.max(1, safeInt(runs, 3));
+  const trialNum = safeInt(trialIdx, 0) + 1;
+
+  const swapAgreed = safeCount(swap?.agreed, 0);
+  const swapTotal = safeCount(swap?.total, 0);
+  const swapDisagreements = safeCount(swap?.disagreements, 0);
   const swapText = swap
-    ? `${swap.agreed}/${swap.total} checks agreed (${fmtPct(swap.rate)})${
-        swap.disagreements > 0 ? ` · ${swap.disagreements} disagreement(s) forced to NO` : ''
+    ? `${swapAgreed}/${swapTotal} checks agreed (${fmtPct(swap.rate)})${
+        swapDisagreements > 0 ? ` · ${swapDisagreements} disagreement(s) forced to NO` : ''
       }`
     : 'No judge checks';
 
   const pairwiseText = swap?.pairwise
-    ? `Pairwise: ${swap.pairwise.resolvedWinner.toUpperCase()} (Pass A: ${swap.pairwise.passAWinner}, Pass B: ${swap.pairwise.passBWinner})`
+    ? `Pairwise: ${String(swap.pairwise.resolvedWinner || '').toUpperCase()} (Pass A: ${String(swap.pairwise.passAWinner || '')}, Pass B: ${String(swap.pairwise.passBWinner || '')})`
     : '';
 
-  return `<div class="trial-pane${trialIdx === 0 ? ' is-active' : ''}" data-trial-pane="${trialIdx + 1}">
+  const baseChecksPassed = safeCount(baseTrial.checksPassed, 0);
+  const baseChecksTotal = safeCount(baseTrial.checksTotal, 0);
+  const baseHardFails = safeCount(baseTrial.hardFailCount, 0);
+  const candChecksPassed = safeCount(candTrial.checksPassed, 0);
+  const candChecksTotal = safeCount(candTrial.checksTotal, 0);
+  const candHardFails = safeCount(candTrial.hardFailCount, 0);
+
+  return `<div class="trial-pane${trialIdx === 0 ? ' is-active' : ''}" data-trial-pane="${trialNum}">
     <div class="diff-grid">
       <section class="variant-col">
         <header class="variant-head">
           <div>
-            <span class="variant-eyebrow">BASELINE · TRIAL ${trialIdx + 1}/${runs}</span>
-            <div class="variant-stats">${baseTrial.checksPassed}/${baseTrial.checksTotal} checks · ${baseTrial.hardFailCount} hard fail(s)</div>
+            <span class="variant-eyebrow">BASELINE · TRIAL ${trialNum}/${runsSafe}</span>
+            <div class="variant-stats">${baseChecksPassed}/${baseChecksTotal} checks · ${baseHardFails} hard fail(s)</div>
           </div>
           <span class="status-pill ${baseTrial.passed ? 'pill-pass' : 'pill-fail'}">${baseTrial.passed ? 'PASS' : 'FAIL'}</span>
         </header>
@@ -109,8 +152,8 @@ function renderTrialPane(caseItem, trialIdx, runs) {
       <section class="variant-col variant-col-candidate">
         <header class="variant-head">
           <div>
-            <span class="variant-eyebrow">CANDIDATE · TRIAL ${trialIdx + 1}/${runs}</span>
-            <div class="variant-stats">${candTrial.checksPassed}/${candTrial.checksTotal} checks · ${candTrial.hardFailCount} hard fail(s)</div>
+            <span class="variant-eyebrow">CANDIDATE · TRIAL ${trialNum}/${runsSafe}</span>
+            <div class="variant-stats">${candChecksPassed}/${candChecksTotal} checks · ${candHardFails} hard fail(s)</div>
           </div>
           <span class="status-pill ${candTrial.passed ? 'pill-pass' : 'pill-fail'}">${candTrial.passed ? 'PASS' : 'FAIL'}</span>
         </header>
@@ -126,18 +169,19 @@ function renderTrialPane(caseItem, trialIdx, runs) {
 }
 
 function renderCaseDrawer(caseItem, index, runs) {
+  const runsSafe = Math.max(1, safeInt(runs, 3));
   const subset = caseItem.subset === 'sealed' ? 'sealed' : 'train';
   const basePassK = Boolean(caseItem.baseline?.passK);
   const candPassK = Boolean(caseItem.candidate?.passK);
-  const changed =
-    basePassK !== candPassK ||
-    caseItem.baseline?.trialsPassed !== caseItem.candidate?.trialsPassed;
+  const baseTrialsPassed = safeCount(caseItem.baseline?.trialsPassed, 0);
+  const candTrialsPassed = safeCount(caseItem.candidate?.trialsPassed, 0);
+  const changed = basePassK !== candPassK || baseTrialsPassed !== candTrialsPassed;
 
-  const caseSwapAgreed = (caseItem.swapMeta || []).reduce((acc, s) => acc + (s.agreed || 0), 0);
-  const caseSwapTotal = (caseItem.swapMeta || []).reduce((acc, s) => acc + (s.total || 0), 0);
+  const caseSwapAgreed = (caseItem.swapMeta || []).reduce((acc, s) => acc + safeCount(s?.agreed, 0), 0);
+  const caseSwapTotal = (caseItem.swapMeta || []).reduce((acc, s) => acc + safeCount(s?.total, 0), 0);
   const caseSwapRate = caseSwapTotal > 0 ? caseSwapAgreed / caseSwapTotal : 1;
 
-  const trialButtons = Array.from({ length: runs }, (_, i) => {
+  const trialButtons = Array.from({ length: runsSafe }, (_, i) => {
     const bt = caseItem.baseline?.trials?.[i];
     const ct = caseItem.candidate?.trials?.[i];
     const bDot = bt?.passed ? 'dot-pass' : 'dot-fail';
@@ -148,8 +192,8 @@ function renderCaseDrawer(caseItem, index, runs) {
     </button>`;
   }).join('');
 
-  const trialPanes = Array.from({ length: runs }, (_, i) =>
-    renderTrialPane(caseItem, i, runs)
+  const trialPanes = Array.from({ length: runsSafe }, (_, i) =>
+    renderTrialPane(caseItem, i, runsSafe)
   ).join('');
 
   const deltaClass =
@@ -170,9 +214,9 @@ function renderCaseDrawer(caseItem, index, runs) {
         </div>
       </div>
       <div class="case-scores">
-        <span class="score-chip ${basePassK ? 'chip-pass' : 'chip-fail'}">Base ${caseItem.baseline?.trialsPassed ?? 0}/${runs}</span>
+        <span class="score-chip ${basePassK ? 'chip-pass' : 'chip-fail'}">Base ${baseTrialsPassed}/${runsSafe}</span>
         <span class="score-arrow ${deltaClass}" aria-hidden="true">→</span>
-        <span class="score-chip ${candPassK ? 'chip-pass' : 'chip-fail'}">Cand ${caseItem.candidate?.trialsPassed ?? 0}/${runs}</span>
+        <span class="score-chip ${candPassK ? 'chip-pass' : 'chip-fail'}">Cand ${candTrialsPassed}/${runsSafe}</span>
         <span class="swap-chip">Swap ${fmtPct(caseSwapRate)}</span>
       </div>
     </summary>
@@ -236,26 +280,89 @@ function renderShowcaseStrip(benchmarks) {
  * Render a standalone, zero-CDN Dark-Editorial HTML Benchmark Report from a results.json ledger.
  */
 export function renderHtmlReport(ledger) {
-  const runs = ledger?.config?.runs || 3;
+  const runs = Math.max(1, safeInt(ledger?.config?.runs, 3));
   const summary = ledger?.summary || {};
-  const trainBase = summary.train?.baseline || summary.overall?.baseline || {};
-  const trainCand = summary.train?.candidate || summary.overall?.candidate || {};
-  const sealedCand = summary.sealed?.candidate || {};
-  const swap = summary.swapAgreement || { agreed: 0, total: 0, disagreements: 0, rate: 1 };
-  const hardFails = summary.hardFails || { baseline: 0, candidate: 0, delta: 0 };
+  const rawTrainBase = summary.train?.baseline || summary.overall?.baseline || {};
+  const rawTrainCand = summary.train?.candidate || summary.overall?.candidate || {};
+  const rawSealedCand = summary.sealed?.candidate || {};
+  const rawSwap = summary.swapAgreement || {};
+  const rawHardFails = summary.hardFails || {};
   const overfit = summary.overfit || { checked: false, warning: false, message: '' };
-  const ratchet = summary.ratchet || { verdict: 'REJECT', reason: '', regressionCount: 0 };
+  const rawRatchet = summary.ratchet || { verdict: 'REJECT', reason: '', regressionCount: 0 };
   const checks = Array.isArray(ledger?.checks) ? ledger.checks : [];
   const cases = Array.isArray(ledger?.cases) ? ledger.cases : [];
 
+  const trainBase = {
+    casesPassed: safeCount(rawTrainBase.casesPassed, 0),
+    casesTotal: safeCount(rawTrainBase.casesTotal, 0),
+    trialsPassed: safeCount(rawTrainBase.trialsPassed, 0),
+    trialsTotal: safeCount(rawTrainBase.trialsTotal, 0),
+    pass1Rate: safeRate(rawTrainBase.pass1Rate),
+    passKRate: safeRate(rawTrainBase.passKRate),
+    hardFailsTotal:
+      rawTrainBase.hardFailsTotal !== undefined
+        ? safeCount(rawTrainBase.hardFailsTotal, 0)
+        : null,
+  };
+
+  const trainCand = {
+    casesPassed: safeCount(rawTrainCand.casesPassed, 0),
+    casesTotal: safeCount(rawTrainCand.casesTotal, 0),
+    trialsPassed: safeCount(rawTrainCand.trialsPassed, 0),
+    trialsTotal: safeCount(rawTrainCand.trialsTotal, 0),
+    pass1Rate: safeRate(rawTrainCand.pass1Rate),
+    passKRate: safeRate(rawTrainCand.passKRate),
+    hardFailsTotal:
+      rawTrainCand.hardFailsTotal !== undefined
+        ? safeCount(rawTrainCand.hardFailsTotal, 0)
+        : null,
+  };
+
+  const sealedCand = {
+    casesPassed: safeCount(rawSealedCand.casesPassed, 0),
+    casesTotal: safeCount(rawSealedCand.casesTotal, 0),
+    trialsPassed: safeCount(rawSealedCand.trialsPassed, 0),
+    trialsTotal: safeCount(rawSealedCand.trialsTotal, 0),
+    passKRate: safeRate(rawSealedCand.passKRate),
+  };
+
+  const swap = {
+    agreed: safeCount(rawSwap.agreed, 0),
+    total: safeCount(rawSwap.total, 0),
+    disagreements: safeCount(rawSwap.disagreements, 0),
+    rate: safeRate(rawSwap.rate) ?? 1,
+  };
+
+  const hardFails = {
+    baseline: safeCount(rawHardFails.baseline, 0),
+    candidate: safeCount(rawHardFails.candidate, 0),
+    delta: safeInt(rawHardFails.delta, 0),
+  };
+
+  const trainBaseHf = trainBase.hardFailsTotal ?? hardFails.baseline;
+  const trainCandHf = trainCand.hardFailsTotal ?? hardFails.candidate;
+
+  const overfitDropRate = safeRate(overfit.dropRate);
+  const ratchet = {
+    verdict: String(rawRatchet.verdict || 'REJECT'),
+    reason: String(rawRatchet.reason || ''),
+    regressionCount: safeCount(rawRatchet.regressionCount, 0),
+  };
+
   const isKeep = ratchet.verdict === 'KEEP';
-  const sealedHasCases = (sealedCand.casesTotal || 0) > 0;
+  const sealedHasCases = sealedCand.casesTotal > 0;
 
   const hardFailDeltaClass =
     hardFails.delta < 0 ? 'ink-pass' : hardFails.delta > 0 ? 'ink-fail' : 'ink-muted';
 
   const checkRowsHtml = checks
     .map((c) => {
+      const basePassed = safeCount(c.baselinePassed, 0);
+      const baseTotal = safeCount(c.baselineTotal, 0);
+      const candPassed = safeCount(c.candidatePassed, 0);
+      const candTotal = safeCount(c.candidateTotal, 0);
+      const deltaPassed = safeInt(c.deltaPassed, 0);
+
       const kindPill =
         c.kind === 'deterministic' && c.severity === 'hard_fail'
           ? '<span class="mini-pill v-warn">HARD FAIL</span>'
@@ -264,9 +371,9 @@ export function renderHtmlReport(ledger) {
             : '<span class="mini-pill v-muted">BLIND JUDGE</span>';
 
       const deltaPill = c.regressed
-        ? `<span class="mini-pill v-fail">REGRESSION ${fmtSigned(c.deltaPassed)}</span>`
-        : c.deltaPassed > 0
-          ? `<span class="mini-pill v-pass">${fmtSigned(c.deltaPassed)}</span>`
+        ? `<span class="mini-pill v-fail">REGRESSION ${fmtSigned(deltaPassed)}</span>`
+        : deltaPassed > 0
+          ? `<span class="mini-pill v-pass">${fmtSigned(deltaPassed)}</span>`
           : `<span class="mini-pill v-muted">0</span>`;
 
       return `<div class="check-row${c.regressed ? ' is-regressed' : ''}">
@@ -281,7 +388,7 @@ export function renderHtmlReport(ledger) {
           ${renderCheckBarSvg(c)}
         </div>
         <div class="check-nums">
-          <div class="check-frac mono">${c.baselinePassed}/${c.baselineTotal} → <strong>${c.candidatePassed}/${c.candidateTotal}</strong></div>
+          <div class="check-frac mono">${basePassed}/${baseTotal} → <strong>${candPassed}/${candTotal}</strong></div>
           <div class="check-delta">${deltaPill}</div>
         </div>
       </div>`;
@@ -290,9 +397,13 @@ export function renderHtmlReport(ledger) {
 
   const drawersHtml = cases.map((c, idx) => renderCaseDrawer(c, idx, runs)).join('');
 
-  const createdStr = ledger.createdAt
-    ? new Date(ledger.createdAt).toISOString().replace('T', ' ').slice(0, 19) + ' UTC'
-    : '';
+  let createdStr = '';
+  if (ledger?.createdAt) {
+    const parsedDate = new Date(ledger.createdAt);
+    if (!Number.isNaN(parsedDate.getTime())) {
+      createdStr = parsedDate.toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
+    }
+  }
 
   const overfitBannerHtml = overfit.warning
     ? `<div class="alert-banner alert-warn" role="alert">
@@ -890,10 +1001,10 @@ export function renderHtmlReport(ledger) {
       <article class="kpi-card">
         <div class="kpi-label">Train pass^${runs}</div>
         <div class="kpi-value ${trainCand.casesPassed >= trainBase.casesPassed && trainCand.casesPassed > 0 ? 'ink-pass' : 'ink-fail'}">
-          ${trainCand.casesPassed ?? 0}/${trainCand.casesTotal ?? 0}
+          ${trainCand.casesPassed}/${trainCand.casesTotal}
         </div>
         <div class="kpi-sub">
-          Runs: <span class="mono">${trainBase.trialsPassed ?? 0}/${trainBase.trialsTotal ?? 0} → ${trainCand.trialsPassed ?? 0}/${trainCand.trialsTotal ?? 0}</span><br />
+          Runs: <span class="mono">${trainBase.trialsPassed}/${trainBase.trialsTotal} → ${trainCand.trialsPassed}/${trainCand.trialsTotal}</span><br />
           pass@1: <span class="mono">${fmtPct(trainBase.pass1Rate)} → ${fmtPct(trainCand.pass1Rate)}</span>
         </div>
       </article>
@@ -908,7 +1019,7 @@ export function renderHtmlReport(ledger) {
             sealedHasCases
               ? `Runs: <span class="mono">${sealedCand.trialsPassed}/${sealedCand.trialsTotal}</span> (${fmtPct(sealedCand.passKRate)})<br />${
                   overfit.warning
-                    ? `<span class="ink-fail">Overfit warning (-${(overfit.dropRate * 100).toFixed(1)}pp)</span>`
+                    ? `<span class="ink-fail">Overfit warning (${overfitDropRate !== null ? `-${(overfitDropRate * 100).toFixed(1)}pp` : '>15% drop'})</span>`
                     : `<span class="ink-pass">Anti-overfit gate passed</span>`
                 }`
               : 'No sealed holdout cases in subset'
@@ -930,7 +1041,7 @@ export function renderHtmlReport(ledger) {
         <div class="kpi-value ${hardFailDeltaClass}">${fmtSigned(hardFails.delta)}</div>
         <div class="kpi-sub">
           All runs: <span class="mono">${hardFails.baseline} → ${hardFails.candidate}</span><br />
-          Train: <span class="mono">${trainBase.hardFailsTotal ?? hardFails.baseline} → ${trainCand.hardFailsTotal ?? hardFails.candidate}</span>
+          Train: <span class="mono">${trainBaseHf} → ${trainCandHf}</span>
         </div>
       </article>
 
@@ -1039,30 +1150,84 @@ function escapeMdCell(value) {
     .replaceAll('\r\n', ' ')
     .replaceAll('\n', ' ')
     .replaceAll('|', '\\|')
+    .replace(/<(?=[a-z/!])/gi, '&lt;')
     .trim();
+}
+
+function escapeMdCode(value) {
+  return escapeMdCell(value).replaceAll('`', "'");
 }
 
 /**
  * Render a compact, GitHub Actions / PR-comment friendly Markdown summary from a results.json ledger.
  */
 export function renderMarkdownReport(ledger) {
-  const runs = ledger?.config?.runs || 3;
+  const runs = Math.max(1, safeInt(ledger?.config?.runs, 3));
   const summary = ledger?.summary || {};
-  const trainBase = summary.train?.baseline || summary.overall?.baseline || {};
-  const trainCand = summary.train?.candidate || summary.overall?.candidate || {};
-  const sealedCand = summary.sealed?.candidate || {};
-  const swap = summary.swapAgreement || { agreed: 0, total: 0, disagreements: 0, rate: 1 };
-  const hardFails = summary.hardFails || { baseline: 0, candidate: 0, delta: 0 };
+  const rawTrainBase = summary.train?.baseline || summary.overall?.baseline || {};
+  const rawTrainCand = summary.train?.candidate || summary.overall?.candidate || {};
+  const rawSealedCand = summary.sealed?.candidate || {};
+  const rawSwap = summary.swapAgreement || {};
+  const rawHardFails = summary.hardFails || {};
   const overfit = summary.overfit || { checked: false, warning: false, message: '' };
   const ratchet = summary.ratchet || { verdict: 'REJECT', reason: '', regressionCount: 0, regressions: [] };
   const checks = Array.isArray(ledger?.checks) ? ledger.checks : [];
   const cases = Array.isArray(ledger?.cases) ? ledger.cases : [];
 
+  const trainBase = {
+    casesPassed: safeCount(rawTrainBase.casesPassed, 0),
+    casesTotal: safeCount(rawTrainBase.casesTotal, 0),
+    trialsPassed: safeCount(rawTrainBase.trialsPassed, 0),
+    trialsTotal: safeCount(rawTrainBase.trialsTotal, 0),
+    pass1Rate: safeRate(rawTrainBase.pass1Rate),
+    hardFailsTotal:
+      rawTrainBase.hardFailsTotal !== undefined
+        ? safeCount(rawTrainBase.hardFailsTotal, 0)
+        : null,
+  };
+
+  const trainCand = {
+    casesPassed: safeCount(rawTrainCand.casesPassed, 0),
+    casesTotal: safeCount(rawTrainCand.casesTotal, 0),
+    trialsPassed: safeCount(rawTrainCand.trialsPassed, 0),
+    trialsTotal: safeCount(rawTrainCand.trialsTotal, 0),
+    pass1Rate: safeRate(rawTrainCand.pass1Rate),
+    passKRate: safeRate(rawTrainCand.passKRate),
+    hardFailsTotal:
+      rawTrainCand.hardFailsTotal !== undefined
+        ? safeCount(rawTrainCand.hardFailsTotal, 0)
+        : null,
+  };
+
+  const sealedCand = {
+    casesPassed: safeCount(rawSealedCand.casesPassed, 0),
+    casesTotal: safeCount(rawSealedCand.casesTotal, 0),
+    trialsPassed: safeCount(rawSealedCand.trialsPassed, 0),
+    trialsTotal: safeCount(rawSealedCand.trialsTotal, 0),
+    passKRate: safeRate(rawSealedCand.passKRate),
+  };
+
+  const swap = {
+    agreed: safeCount(rawSwap.agreed, 0),
+    total: safeCount(rawSwap.total, 0),
+    disagreements: safeCount(rawSwap.disagreements, 0),
+    rate: safeRate(rawSwap.rate) ?? 1,
+  };
+
+  const hardFails = {
+    baseline: safeCount(rawHardFails.baseline, 0),
+    candidate: safeCount(rawHardFails.candidate, 0),
+    delta: safeInt(rawHardFails.delta, 0),
+  };
+
+  const trainBaseHf = trainBase.hardFailsTotal ?? hardFails.baseline;
+  const trainCandHf = trainCand.hardFailsTotal ?? hardFails.candidate;
+
   const isKeep = ratchet.verdict === 'KEEP';
   const verdictBadge = isKeep ? '✅ **KEEP**' : '❌ **REJECT**';
-  const sealedHasCases = (sealedCand.casesTotal || 0) > 0;
+  const sealedHasCases = sealedCand.casesTotal > 0;
   const regressedChecks = checks.filter((c) => c.regressed);
-  const regressionCount = Math.max(Number(ratchet.regressionCount || 0), regressedChecks.length);
+  const regressionCount = Math.max(safeCount(ratchet.regressionCount, 0), regressedChecks.length);
 
   const genModel = `${ledger?.models?.generation?.adapter || 'mock'}/${ledger?.models?.generation?.model || 'default'}`;
   const judgeModel = `${ledger?.models?.judge?.adapter || 'mock'}/${ledger?.models?.judge?.model || 'default'}`;
@@ -1070,15 +1235,16 @@ export function renderMarkdownReport(ledger) {
   const lines = [
     `## pass3-eval · ${escapeMdCell(ledger?.suiteName || 'pass3-eval Benchmark')} — ${verdictBadge}`,
     '',
-    `\`k=${runs}\` · Gen: \`${escapeMdCell(genModel)}\` · Judge: \`${escapeMdCell(judgeModel)}\`${ledger?.dryRun ? ' · `DRY RUN`' : ''}`,
+    `\`k=${runs}\` · Gen: \`${escapeMdCode(genModel)}\` · Judge: \`${escapeMdCode(judgeModel)}\`${ledger?.dryRun ? ' · `DRY RUN`' : ''}`,
     '',
   ];
 
+  const overfitDropRate = safeRate(overfit.dropRate);
   if (overfit.warning) {
-    const thresholdPct = Math.round((overfit.threshold ?? 0.15) * 100);
+    const thresholdPct = Math.round(safeNumber(overfit.threshold, 0.15) * 100);
     const dropText =
-      typeof overfit.dropRate === 'number'
-        ? ` (${(overfit.dropRate * 100).toFixed(1)}pp drop > ${thresholdPct}pp threshold)`
+      overfitDropRate !== null
+        ? ` (${(overfitDropRate * 100).toFixed(1)}pp drop > ${thresholdPct}pp threshold)`
         : '';
     lines.push(
       '> [!WARNING]',
@@ -1093,7 +1259,10 @@ export function renderMarkdownReport(ledger) {
     const names =
       regressedChecks.length > 0
         ? regressedChecks
-            .map((c) => `\`${c.id}\` (${c.baselinePassed}/${c.baselineTotal} → ${c.candidatePassed}/${c.candidateTotal}, ${fmtSigned(c.deltaPassed)})`)
+            .map(
+              (c) =>
+                `\`${escapeMdCode(c.id)}\` (${safeCount(c.baselinePassed, 0)}/${safeCount(c.baselineTotal, 0)} → ${safeCount(c.candidatePassed, 0)}/${safeCount(c.candidateTotal, 0)}, ${fmtSigned(c.deltaPassed)})`
+            )
             .join(', ')
         : escapeMdCell(ratchet.reason);
     lines.push(
@@ -1109,8 +1278,8 @@ export function renderMarkdownReport(ledger) {
     );
   }
 
-  const trainCell = `${trainCand.casesPassed ?? 0}/${trainCand.casesTotal ?? 0} (${fmtPct(trainCand.passKRate)})`;
-  const trainDetails = `Base ${trainBase.casesPassed ?? 0}/${trainBase.casesTotal ?? 0} · Runs \`${trainBase.trialsPassed ?? 0}/${trainBase.trialsTotal ?? 0} → ${trainCand.trialsPassed ?? 0}/${trainCand.trialsTotal ?? 0}\` · pass@1 \`${fmtPct(trainBase.pass1Rate)} → ${fmtPct(trainCand.pass1Rate)}\``;
+  const trainCell = `${trainCand.casesPassed}/${trainCand.casesTotal} (${fmtPct(trainCand.passKRate)})`;
+  const trainDetails = `Base ${trainBase.casesPassed}/${trainBase.casesTotal} · Runs \`${trainBase.trialsPassed}/${trainBase.trialsTotal} → ${trainCand.trialsPassed}/${trainCand.trialsTotal}\` · pass@1 \`${fmtPct(trainBase.pass1Rate)} → ${fmtPct(trainCand.pass1Rate)}\``;
 
   const sealedCell = sealedHasCases
     ? `${sealedCand.casesPassed}/${sealedCand.casesTotal} (${fmtPct(sealedCand.passKRate)})`
@@ -1118,7 +1287,7 @@ export function renderMarkdownReport(ledger) {
   const sealedDetails = sealedHasCases
     ? `Runs \`${sealedCand.trialsPassed}/${sealedCand.trialsTotal}\` · ${
         overfit.warning
-          ? `⚠️ Overfit warning (${typeof overfit.dropRate === 'number' ? `-${(overfit.dropRate * 100).toFixed(1)}pp` : '>15% drop'})`
+          ? `⚠️ Overfit warning (${overfitDropRate !== null ? `-${(overfitDropRate * 100).toFixed(1)}pp` : '>15% drop'})`
           : 'Anti-overfit gate passed'
       }`
     : 'No sealed holdout cases in subset';
@@ -1127,7 +1296,7 @@ export function renderMarkdownReport(ledger) {
   const swapDetails = `\`${swap.agreed}/${swap.total}\` agreed · \`${swap.disagreements}\` disagreement(s) → \`NO\``;
 
   const hfCell = `\`${fmtSigned(hardFails.delta)}\``;
-  const hfDetails = `All runs \`${hardFails.baseline} → ${hardFails.candidate}\` · Train \`${trainBase.hardFailsTotal ?? hardFails.baseline} → ${trainCand.hardFailsTotal ?? hardFails.candidate}\``;
+  const hfDetails = `All runs \`${hardFails.baseline} → ${hardFails.candidate}\` · Train \`${trainBaseHf} → ${trainCandHf}\``;
 
   const ratchetDetails = escapeMdCell(ratchet.reason || `${regressionCount} check regression(s)`);
 
@@ -1150,6 +1319,11 @@ export function renderMarkdownReport(ledger) {
       '|---|---|---:|---:|---:|---|'
     );
     for (const c of checks) {
+      const basePassed = safeCount(c.baselinePassed, 0);
+      const baseTotal = safeCount(c.baselineTotal, 0);
+      const candPassed = safeCount(c.candidatePassed, 0);
+      const candTotal = safeCount(c.candidateTotal, 0);
+      const deltaPassed = safeInt(c.deltaPassed, 0);
       const kindLabel =
         c.kind === 'deterministic' && c.severity === 'hard_fail'
           ? 'hard_fail'
@@ -1158,11 +1332,11 @@ export function renderMarkdownReport(ledger) {
             : 'blind_judge';
       const statusLabel = c.regressed
         ? '❌ REGRESSION'
-        : c.deltaPassed > 0
+        : deltaPassed > 0
           ? '✅ LIFT'
           : '➖ TIED';
       lines.push(
-        `| ${escapeMdCell(c.label || c.id)} (\`${escapeMdCell(c.id)}\`) | \`${kindLabel}\` | \`${c.baselinePassed}/${c.baselineTotal}\` (${fmtPct(c.baselineRate)}) | \`${c.candidatePassed}/${c.candidateTotal}\` (${fmtPct(c.candidateRate)}) | \`${fmtSigned(c.deltaPassed)}\` | ${statusLabel} |`
+        `| ${escapeMdCell(c.label || c.id)} (\`${escapeMdCode(c.id)}\`) | \`${kindLabel}\` | \`${basePassed}/${baseTotal}\` (${fmtPct(c.baselineRate)}) | \`${candPassed}/${candTotal}\` (${fmtPct(c.candidateRate)}) | \`${fmtSigned(deltaPassed)}\` | ${statusLabel} |`
       );
     }
     lines.push('');
@@ -1180,21 +1354,21 @@ export function renderMarkdownReport(ledger) {
     );
     for (const item of cases) {
       const subsetLabel = item.subset === 'sealed' ? '`SEALED`' : '`TRAIN`';
-      const bTrials = `${item.baseline?.trialsPassed ?? 0}/${runs}`;
-      const cTrials = `${item.candidate?.trialsPassed ?? 0}/${runs}`;
+      const bTrials = `${safeCount(item.baseline?.trialsPassed, 0)}/${runs}`;
+      const cTrials = `${safeCount(item.candidate?.trialsPassed, 0)}/${runs}`;
       const cIcon = item.candidate?.passK ? '✅' : '❌';
-      const agreed = (item.swapMeta || []).reduce((acc, s) => acc + (s.agreed || 0), 0);
-      const total = (item.swapMeta || []).reduce((acc, s) => acc + (s.total || 0), 0);
+      const agreed = (item.swapMeta || []).reduce((acc, s) => acc + safeCount(s?.agreed, 0), 0);
+      const total = (item.swapMeta || []).reduce((acc, s) => acc + safeCount(s?.total, 0), 0);
       const swapStr = total > 0 ? fmtPct(agreed / total) : '—';
       lines.push(
-        `| ${subsetLabel} | ${escapeMdCell(item.title || item.id)} (\`${escapeMdCell(item.id)}\`) | \`${bTrials}\` | ${cIcon} \`${cTrials}\` | \`${swapStr}\` |`
+        `| ${subsetLabel} | ${escapeMdCell(item.title || item.id)} (\`${escapeMdCode(item.id)}\`) | \`${bTrials}\` | ${cIcon} \`${cTrials}\` | \`${swapStr}\` |`
       );
     }
     lines.push('', '</details>', '');
   }
 
   lines.push(
-    `_pass3-eval v${pkg.version} · schema ${ledger?.schemaVersion || '1.0.0'} · strict zero-regression ratchet_`,
+    `_pass3-eval v${escapeMdCell(pkg.version)} · schema ${escapeMdCell(ledger?.schemaVersion || '1.0.0')} · strict zero-regression ratchet_`,
     ''
   );
 

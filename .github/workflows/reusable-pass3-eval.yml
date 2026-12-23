@@ -48,8 +48,10 @@ on:
         required: false
         type: string
         default: '22'
+      # Recommendation: pin an exact published version (e.g. "pass3-eval@1.1.0")
+      # in production CI rather than a floating major tag like "pass3-eval@1".
       pass3-spec:
-        description: Package spec passed to npx (or "local" to invoke ./bin/pass3-eval.mjs)
+        description: Package spec passed to npx (pin exact version e.g. pass3-eval@1.1.0 in production CI, or "local" for ./bin/pass3-eval.mjs)
         required: false
         type: string
         default: pass3-eval@1
