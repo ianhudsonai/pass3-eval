@@ -1,0 +1,3 @@
+# Sealed holdout cases (kept untouched during prompt iteration)
+05-sealed-aveia-flocos
+06-sealed-zero-result-dragonfruit-bar

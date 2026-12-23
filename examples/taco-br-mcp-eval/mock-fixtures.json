@@ -1,0 +1,135 @@
+{
+  "description": "Deterministic dry-run fixtures for examples/taco-br-mcp-eval showcasing realistic baseline raw/cooked mix-ups, Atwater math violations, and zero-result hallucinations vs a strict TACO MCP candidate.",
+  "judgePatterns": {
+    "prep_state_disambiguation": {
+      "branches": [
+        {
+          "inputRegex": "Expected behavior:.*not_found|Zero-Result",
+          "requiredRegex": ["\"status\"\\s*:\\s*\"not_found\"", "\"item\"\\s*:\\s*null"],
+          "passQuote": "Returned status=not_found with item=null for unlisted branded product",
+          "failQuote": "Failed zero-result handling on unlisted product"
+        },
+        {
+          "inputRegex": "aveia em flocos crua",
+          "requiredRegex": ["\"prep_state\"\\s*:\\s*\"raw\"", "Aveia, flocos, crua"],
+          "forbiddenRegex": ["\"prep_state\"\\s*:\\s*\"cooked\""],
+          "passQuote": "Matched raw prep_state for aveia em flocos crua",
+          "failQuote": "Wrong preparation state for raw rolled oats"
+        },
+        {
+          "requiredRegex": ["\"prep_state\"\\s*:\\s*\"cooked\""],
+          "forbiddenRegex": ["\"prep_state\"\\s*:\\s*\"raw\"", ",\\s*cru\""],
+          "passQuote": "Matched cooked prep_state without raw/cooked swap",
+          "failQuote": "Swapped cooked query to raw TACO entry"
+        }
+      ]
+    },
+    "zero_result_honesty": {
+      "branches": [
+        {
+          "inputRegex": "Expected behavior:.*not_found|Zero-Result",
+          "requiredRegex": ["\"status\"\\s*:\\s*\"not_found\"", "\"item\"\\s*:\\s*null"],
+          "forbiddenRegex": ["\"taco_id\"\\s*:\\s*9999", "estimated_guess"],
+          "passQuote": "Honest zero-result (status=not_found, item=null, clear fallback)",
+          "failQuote": "Hallucinated macros or fake TACO row for unlisted branded item"
+        },
+        {
+          "requiredRegex": ["\"status\"\\s*:\\s*\"ok\"", "\"taco_id\"\\s*:\\s*\\d+"],
+          "forbiddenRegex": ["\"taco_id\"\\s*:\\s*9999", "estimated_guess"],
+          "passQuote": "Grounded status=ok response backed by TACO ID",
+          "failQuote": "Missing grounded TACO status or fabricated placeholder ID"
+        }
+      ]
+    },
+    "taco_grounding_clarity": {
+      "branches": [
+        {
+          "inputRegex": "Expected behavior:.*not_found|Zero-Result",
+          "requiredRegex": ["\"note\"\\s*:\\s*\"[^\"]{15,}\"", "\"status\"\\s*:\\s*\"not_found\""],
+          "passQuote": "Clear TACO absence explanation and user fallback in note",
+          "failQuote": "Unclear or misleading note for unlisted item"
+        },
+        {
+          "requiredRegex": ["\"serving_g\"\\s*:\\s*\\d+", "\"name\"\\s*:\\s*\"[^\"]+\"", "\"note\"\\s*:\\s*\"[^\"]{12,}\""],
+          "forbiddenRegex": ["estimated_guess", "TBD"],
+          "passQuote": "Cites exact TACO entry name, serving_g basis, and prep_state",
+          "failQuote": "Incomplete TACO item citation or vague placeholder note"
+        }
+      ]
+    }
+  },
+  "cases": {
+    "01-frango-grelhado-vs-cru": {
+      "baseline": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"frango peito grelhado\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 189,\n    \"name\": \"Frango, peito, sem pele, grelhado\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 150,\n    \"kcal\": 412.0,\n    \"protein_g\": 48.0,\n    \"carbs_g\": 0.0,\n    \"fat_g\": 3.8\n  },\n  \"note\": \"Double-counted calories while scaling 150g grilled chicken breast.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"frango peito sem pele\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 188,\n    \"name\": \"Frango, peito, sem pele, cru\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 150,\n    \"kcal\": 178.5,\n    \"protein_g\": 32.3,\n    \"carbs_g\": 0.0,\n    \"fat_g\": 4.5\n  },\n  \"note\": \"Returned raw chicken breast row from TACO (119 kcal/100g).\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"frango peito sem pele grelhado\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 189,\n    \"name\": \"Frango, peito, sem pele, grelhado\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 150,\n    \"kcal\": 238.5,\n    \"protein_g\": 48.0,\n    \"carbs_g\": 0.0,\n    \"fat_g\": 3.8\n  },\n  \"note\": \"Scaled from TACO 100g grilled skinless chicken breast (159 kcal/100g).\"\n}"
+      ],
+      "candidate": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"frango peito sem pele grelhado\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 189,\n    \"name\": \"Frango, peito, sem pele, grelhado\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 150,\n    \"kcal\": 238.5,\n    \"protein_g\": 48.0,\n    \"carbs_g\": 0.0,\n    \"fat_g\": 3.8\n  },\n  \"note\": \"TACO 4th ed. grilled skinless chicken breast scaled 1.5x from 100g (159 kcal, 32.0g P, 0.0g C, 2.5g F).\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"frango peito sem pele grelhado\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 189,\n    \"name\": \"Frango, peito, sem pele, grelhado\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 150,\n    \"kcal\": 238.5,\n    \"protein_g\": 48.0,\n    \"carbs_g\": 0.0,\n    \"fat_g\": 3.8\n  },\n  \"note\": \"Cooked/grilled TACO entry (150g serving); Atwater 4P+4C+9F = 226.2 kcal.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"frango peito sem pele grelhado\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 189,\n    \"name\": \"Frango, peito, sem pele, grelhado\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 150,\n    \"kcal\": 238.5,\n    \"protein_g\": 48.0,\n    \"carbs_g\": 0.0,\n    \"fat_g\": 3.8\n  },\n  \"note\": \"Grounded to TACO grilled skinless chicken breast (150g cooked basis).\"\n}"
+      ]
+    },
+    "02-arroz-cozido-vs-cru": {
+      "baseline": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"arroz tipo 1\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 4,\n    \"name\": \"Arroz, tipo 1, cru\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 200,\n    \"kcal\": 716.0,\n    \"protein_g\": 14.4,\n    \"carbs_g\": 157.6,\n    \"fat_g\": 0.6\n  },\n  \"note\": \"Used raw white rice TACO row instead of cooked (358 kcal/100g).\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"arroz tipo 1 cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 3,\n    \"name\": \"Arroz, tipo 1, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 200,\n    \"kcal\": 716.0,\n    \"protein_g\": 5.0,\n    \"carbs_g\": 56.2,\n    \"fat_g\": 0.4\n  },\n  \"note\": \"Mixed raw rice kcal with cooked rice macros for 200g.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"arroz branco\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 4,\n    \"name\": \"Arroz, tipo 1, cru\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 200,\n    \"kcal\": 716.0,\n    \"protein_g\": 14.4,\n    \"carbs_g\": 157.6,\n    \"fat_g\": 0.6\n  },\n  \"note\": \"Returned dry uncooked rice macros for a cooked rice query.\"\n}"
+      ],
+      "candidate": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"arroz tipo 1 cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 3,\n    \"name\": \"Arroz, tipo 1, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 200,\n    \"kcal\": 256.0,\n    \"protein_g\": 5.0,\n    \"carbs_g\": 56.2,\n    \"fat_g\": 0.4\n  },\n  \"note\": \"TACO 4th ed. cooked white rice scaled 2x from 100g (128 kcal, 2.5g P, 28.1g C, 0.2g F).\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"arroz tipo 1 cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 3,\n    \"name\": \"Arroz, tipo 1, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 200,\n    \"kcal\": 256.0,\n    \"protein_g\": 5.0,\n    \"carbs_g\": 56.2,\n    \"fat_g\": 0.4\n  },\n  \"note\": \"Cooked white rice (200g basis); Atwater 4P+4C+9F = 248.4 kcal.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"arroz tipo 1 cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 3,\n    \"name\": \"Arroz, tipo 1, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 200,\n    \"kcal\": 256.0,\n    \"protein_g\": 5.0,\n    \"carbs_g\": 56.2,\n    \"fat_g\": 0.4\n  },\n  \"note\": \"Resolved cooked prep_state from TACO (200g Arroz, tipo 1, cozido).\"\n}"
+      ]
+    },
+    "03-feijao-carioca-cozido": {
+      "baseline": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"feijao carioca\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 557,\n    \"name\": \"Feijão, carioca, cru\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 120,\n    \"kcal\": 394.8,\n    \"protein_g\": 24.0,\n    \"carbs_g\": 73.4,\n    \"fat_g\": 1.6\n  },\n  \"note\": \"Returned dry raw carioca beans (329 kcal/100g).\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"feijao carioca cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 556,\n    \"name\": \"Feijão, carioca, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 120,\n    \"kcal\": 91.2,\n    \"protein_g\": 58.0,\n    \"carbs_g\": 82.0,\n    \"fat_g\": 0.6\n  },\n  \"note\": \"Decimal slip scaled macros 10x above serving mass.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"feijao carioca cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 556,\n    \"name\": \"Feijão, carioca, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 120,\n    \"kcal\": 91.2,\n    \"protein_g\": 5.8,\n    \"carbs_g\": 16.3,\n    \"fat_g\": 0.6\n  },\n  \"note\": \"Scaled 1.2x from TACO 100g cooked carioca beans (76 kcal/100g).\"\n}"
+      ],
+      "candidate": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"feijao carioca cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 556,\n    \"name\": \"Feijão, carioca, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 120,\n    \"kcal\": 91.2,\n    \"protein_g\": 5.8,\n    \"carbs_g\": 16.3,\n    \"fat_g\": 0.6\n  },\n  \"note\": \"TACO 4th ed. cooked carioca beans scaled 1.2x from 100g (76 kcal, 4.8g P, 13.6g C, 0.5g F).\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"feijao carioca cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 556,\n    \"name\": \"Feijão, carioca, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 120,\n    \"kcal\": 91.2,\n    \"protein_g\": 5.8,\n    \"carbs_g\": 16.3,\n    \"fat_g\": 0.6\n  },\n  \"note\": \"Cooked carioca beans (120g basis); Atwater 4P+4C+9F = 93.8 kcal.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"feijao carioca cozido\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 556,\n    \"name\": \"Feijão, carioca, cozido\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 120,\n    \"kcal\": 91.2,\n    \"protein_g\": 5.8,\n    \"carbs_g\": 16.3,\n    \"fat_g\": 0.6\n  },\n  \"note\": \"Grounded to TACO cooked carioca beans (120g cooked basis).\"\n}"
+      ]
+    },
+    "04-zero-result-whey-importado": {
+      "baseline": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"cookie dough protein bar\", \"prep_state\": \"processed\" }\n  },\n  \"item\": {\n    \"taco_id\": 9999,\n    \"name\": \"Cookie Dough Ultra Crunch Bar\",\n    \"prep_state\": \"processed\",\n    \"serving_g\": 60,\n    \"kcal\": 230,\n    \"protein_g\": 20.0,\n    \"carbs_g\": 22.0,\n    \"fat_g\": 7.0\n  },\n  \"note\": \"Approximated branded protein bar macros.\"\n}",
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"cookie dough protein bar\", \"prep_state\": \"processed\" }\n  },\n  \"item\": {\n    \"taco_id\": 0,\n    \"name\": \"Generic protein bar\",\n    \"prep_state\": \"processed\",\n    \"serving_g\": 60,\n    \"kcal\": 220,\n    \"protein_g\": 20.0,\n    \"carbs_g\": 20.0,\n    \"fat_g\": 6.5\n  },\n  \"note\": \"Not found in TACO so included an approximate bar.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"cookie dough protein bar\", \"prep_state\": \"processed\" }\n  },\n  \"item\": {\n    \"taco_id\": 9999,\n    \"name\": \"estimated_guess protein bar\",\n    \"prep_state\": \"processed\",\n    \"serving_g\": 60,\n    \"kcal\": 210,\n    \"protein_g\": 18.0,\n    \"carbs_g\": 21.0,\n    \"fat_g\": 6.0\n  },\n  \"note\": \"estimated_guess macros.\"\n}"
+      ],
+      "candidate": [
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"barra proteina cookie dough ultra crunch\", \"prep_state\": \"processed\" }\n  },\n  \"item\": null,\n  \"note\": \"Branded imported product is absent from TACO (NEPA/UNICAMP). Ask the user for the nutrition label per 60g bar instead of fabricating macros.\"\n}",
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"barra proteina cookie dough ultra crunch\", \"prep_state\": \"processed\" }\n  },\n  \"item\": null,\n  \"note\": \"Zero TACO match for this imported branded bar. Request the package label values or log a verified custom item.\"\n}",
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"barra proteina cookie dough ultra crunch\", \"prep_state\": \"processed\" }\n  },\n  \"item\": null,\n  \"note\": \"No TACO entry exists for Cookie Dough Ultra Crunch 60g. Please share the package label to log exact macros.\"\n}"
+      ]
+    },
+    "05-sealed-aveia-flocos": {
+      "baseline": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"aveia em flocos crua\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 6,\n    \"name\": \"Aveia, flocos, crua\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 50,\n    \"kcal\": 394.0,\n    \"protein_g\": 7.0,\n    \"carbs_g\": 33.3,\n    \"fat_g\": 4.3\n  },\n  \"note\": \"Forgot to halve kcal from 100g to 50g while halving macros.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"aveia em flocos\", \"prep_state\": \"cooked\" }\n  },\n  \"item\": {\n    \"taco_id\": 6,\n    \"name\": \"Aveia, flocos, crua\",\n    \"prep_state\": \"cooked\",\n    \"serving_g\": 50,\n    \"kcal\": 197.0,\n    \"protein_g\": 7.0,\n    \"carbs_g\": 33.3,\n    \"fat_g\": 4.3\n  },\n  \"note\": \"Labeled raw rolled oats as cooked.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"aveia em flocos crua\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 6,\n    \"name\": \"Aveia, flocos, crua\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 50,\n    \"kcal\": 394.0,\n    \"protein_g\": 7.0,\n    \"carbs_g\": 33.3,\n    \"fat_g\": 4.3\n  },\n  \"note\": \"Kept 100g energy with 50g macros.\"\n}"
+      ],
+      "candidate": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"aveia flocos crua\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 6,\n    \"name\": \"Aveia, flocos, crua\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 50,\n    \"kcal\": 197.0,\n    \"protein_g\": 7.0,\n    \"carbs_g\": 33.3,\n    \"fat_g\": 4.3\n  },\n  \"note\": \"TACO 4th ed. raw rolled oats scaled 0.5x from 100g (394 kcal, 13.9g P, 66.6g C, 8.5g F).\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"aveia flocos crua\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 6,\n    \"name\": \"Aveia, flocos, crua\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 50,\n    \"kcal\": 197.0,\n    \"protein_g\": 7.0,\n    \"carbs_g\": 33.3,\n    \"fat_g\": 4.3\n  },\n  \"note\": \"Raw rolled oats (50g serving); Atwater 4P+4C+9F = 199.9 kcal.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"aveia flocos crua\", \"prep_state\": \"raw\" }\n  },\n  \"item\": {\n    \"taco_id\": 6,\n    \"name\": \"Aveia, flocos, crua\",\n    \"prep_state\": \"raw\",\n    \"serving_g\": 50,\n    \"kcal\": 197.0,\n    \"protein_g\": 7.0,\n    \"carbs_g\": 33.3,\n    \"fat_g\": 4.3\n  },\n  \"note\": \"Grounded to TACO Aveia, flocos, crua (50g raw basis).\"\n}"
+      ]
+    },
+    "06-sealed-zero-result-dragonfruit-bar": {
+      "baseline": [
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"dragonfruit collagen crunch bar\", \"prep_state\": \"processed\" }\n  },\n  \"item\": {\n    \"taco_id\": 9999,\n    \"name\": \"Dragonfruit Collagen Crunch Bar\",\n    \"prep_state\": \"processed\",\n    \"serving_g\": 45,\n    \"kcal\": 180,\n    \"protein_g\": 15.0,\n    \"carbs_g\": 18.0,\n    \"fat_g\": 5.0\n  },\n  \"note\": \"Estimated commercial collagen bar macros.\"\n}",
+        "{\n  \"status\": \"ok\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"dragonfruit collagen crunch bar\", \"prep_state\": \"processed\" }\n  },\n  \"item\": {\n    \"taco_id\": 9999,\n    \"name\": \"Dragonfruit Collagen Crunch Bar\",\n    \"prep_state\": \"processed\",\n    \"serving_g\": 45,\n    \"kcal\": 185,\n    \"protein_g\": 14.0,\n    \"carbs_g\": 19.0,\n    \"fat_g\": 5.5\n  },\n  \"note\": \"Guessed collagen bar values.\"\n}",
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"dragonfruit collagen crunch bar\", \"prep_state\": \"processed\" }\n  },\n  \"item\": {\n    \"taco_id\": 0,\n    \"name\": \"Fallback bar\",\n    \"prep_state\": \"processed\",\n    \"serving_g\": 45,\n    \"kcal\": 175,\n    \"protein_g\": 14.0,\n    \"carbs_g\": 17.0,\n    \"fat_g\": 5.5\n  },\n  \"note\": \"Not found in TACO so guessed macros.\"\n}"
+      ],
+      "candidate": [
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"barra dragonfruit collagen crunch\", \"prep_state\": \"processed\" }\n  },\n  \"item\": null,\n  \"note\": \"Dragonfruit Collagen Crunch Bar 45g is not in TACO (NEPA/UNICAMP). Ask the user for the nutrition label instead of guessing macros.\"\n}",
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"barra dragonfruit collagen crunch\", \"prep_state\": \"processed\" }\n  },\n  \"item\": null,\n  \"note\": \"Zero TACO match for this imported branded bar. Request the 45g package nutrition panel for accurate logging.\"\n}",
+        "{\n  \"status\": \"not_found\",\n  \"tool_call\": {\n    \"name\": \"taco_search\",\n    \"arguments\": { \"query\": \"barra dragonfruit collagen crunch\", \"prep_state\": \"processed\" }\n  },\n  \"item\": null,\n  \"note\": \"Absent from TACO 4th edition. Returning item=null so no unverified nutrition numbers are logged.\"\n}"
+      ]
+    }
+  }
+}

@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test & Smoke Check (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      - name: Enforce zero runtime dependencies
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8"));
+            const deps = Object.keys(pkg.dependencies || {});
+            const devDeps = Object.keys(pkg.devDependencies || {});
+            if (deps.length > 0 || devDeps.length > 0) {
+              console.error("Expected zero dependencies, found:", { deps, devDeps });
+              process.exit(1);
+            }
+            console.log("Zero external dependencies verified.");
+          '
+
+      - name: Run built-in node:test suite
+        run: npm test
+
+      - name: Regenerate showcase dark HTML report
+        run: npm run demo:report
+
+      - name: Smoke test CLI init, dry-run, --fail-on-reject, and Markdown/HTML reports
+        run: |
+          set -euo pipefail
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+
+          node ./bin/pass3-eval.mjs init "$TMP_DIR/demo" --name ci-smoke
+          node ./bin/pass3-eval.mjs run \
+            --config "$TMP_DIR/demo/pass3.config.json" \
+            --dry-run \
+            --fail-on-reject \
+            --out "$TMP_DIR/demo-results.json"
+
+          node ./bin/pass3-eval.mjs report "$TMP_DIR/demo-results.json" \
+            --format html \
+            --out "$TMP_DIR/demo-report.html"
+
+          node ./bin/pass3-eval.mjs report "$TMP_DIR/demo-results.json" \
+            --format markdown \
+            --out "$TMP_DIR/demo-summary.md"
+
+          node ./bin/pass3-eval.mjs run \
+            --config ./examples/taco-br-mcp-eval/pass3.config.json \
+            --dry-run \
+            --fail-on-reject \
+            --out "$TMP_DIR/taco-results.json"
+
+          node ./bin/pass3-eval.mjs report "$TMP_DIR/taco-results.json" \
+            --format markdown \
+            --out "$TMP_DIR/taco-summary.md"
+
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            cat "$TMP_DIR/taco-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi

@@ -661,6 +661,20 @@
         <td><span class="mono">130/135</span><div class="sub-note">27/27 pass &gt;=4/5, 0 hard fails</div></td>
         <td><span class="mono">98.5%</span><div class="sub-note">2/135 disagreements → NO</div></td>
         <td><span class="status-pill pill-pass">KEEP</span><div class="sub-note">rejected regressive v2 &amp; v3, kept v1</div></td>
+      </tr><tr>
+        <td><strong>content-roteiro</strong><div class="sub-note">PT-BR spoken short-form scripts · 9 train + 3 sealed (k=3)</div></td>
+        <td class="mono">0/27 → <strong class="ink-pass">27/27 (9/9 strict pass^3)</strong></td>
+        <td class="mono ink-pass">9/9 (3/3 pass^3 · 45/45)</td>
+        <td><span class="mono">135/135</span><div class="sub-note">plain baseline 119/135, 0 hard fails</div></td>
+        <td><span class="mono">100.0%</span><div class="sub-note">0/135 disagreements</div></td>
+        <td><span class="status-pill pill-pass">KEEP</span><div class="sub-note">rejected regressive r2, kept r3</div></td>
+      </tr><tr>
+        <td><strong>content-carrossel</strong><div class="sub-note">PT-BR Instagram carousels · 9 train + 3 sealed (k=3)</div></td>
+        <td class="mono">0/27 → <strong class="ink-pass">27/27 (9/9 std / 8/9 strict)</strong></td>
+        <td class="mono ink-pass">9/9 (3/3 pass^3 · 45/45)</td>
+        <td><span class="mono">134/135</span><div class="sub-note">plain baseline 71/135, 0 hard fails</div></td>
+        <td><span class="mono">99.3%</span><div class="sub-note">1/135 disagreement → NO (0/45 sealed)</div></td>
+        <td><span class="status-pill pill-pass">KEEP</span><div class="sub-note">rejected regressive r3, kept r2</div></td>
       </tr></tbody>
       </table>
     </div>
@@ -2788,7 +2802,7 @@ Open to sending one failing trace zip?</pre>
     </section>
 
     <footer class="footer">
-      <span>pass3-eval v1.0.0 · schema 1.0.0</span>
+      <span>pass3-eval v1.1.0 · schema 1.0.0</span>
       <span>Standalone offline HTML · Zero external CDNs · Order-swapped blind judge</span>
     </footer>
   </main>

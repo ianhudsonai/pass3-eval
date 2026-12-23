@@ -51,6 +51,32 @@
       "swapNote": "2/135 disagreements → NO",
       "verdict": "KEEP",
       "verdictNote": "rejected regressive v2 & v3, kept v1"
+    },
+    {
+      "name": "content-roteiro",
+      "scope": "PT-BR spoken short-form scripts · 9 train + 3 sealed (k=3)",
+      "trainBaseline": "0/27",
+      "trainCandidate": "27/27 (9/9 strict pass^3)",
+      "sealedResult": "9/9 (3/3 pass^3 · 45/45)",
+      "checkScore": "135/135",
+      "checkNote": "plain baseline 119/135, 0 hard fails",
+      "swapAgreement": "100.0%",
+      "swapNote": "0/135 disagreements",
+      "verdict": "KEEP",
+      "verdictNote": "rejected regressive r2, kept r3"
+    },
+    {
+      "name": "content-carrossel",
+      "scope": "PT-BR Instagram carousels · 9 train + 3 sealed (k=3)",
+      "trainBaseline": "0/27",
+      "trainCandidate": "27/27 (9/9 std / 8/9 strict)",
+      "sealedResult": "9/9 (3/3 pass^3 · 45/45)",
+      "checkScore": "134/135",
+      "checkNote": "plain baseline 71/135, 0 hard fails",
+      "swapAgreement": "99.3%",
+      "swapNote": "1/135 disagreement → NO (0/45 sealed)",
+      "verdict": "KEEP",
+      "verdictNote": "rejected regressive r3, kept r2"
     }
   ],
   "summary": {

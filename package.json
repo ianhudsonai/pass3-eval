@@ -1,6 +1,6 @@
 {
   "name": "pass3-eval",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-dependency, provider-agnostic CLI and standalone Dark HTML Benchmark Report viewer for pass^3 prompt & skill evaluations with order-swapped blind judging, sealed holdouts, and strict non-regression ratchets.",
   "type": "module",
   "bin": {

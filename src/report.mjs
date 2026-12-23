@@ -1,5 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -980,7 +984,7 @@ export function renderHtmlReport(ledger) {
     </section>
 
     <footer class="footer">
-      <span>pass3-eval v1.0.0 · schema ${escapeHtml(ledger.schemaVersion || '1.0.0')}</span>
+      <span>pass3-eval v${escapeHtml(pkg.version)} · schema ${escapeHtml(ledger.schemaVersion || '1.0.0')}</span>
       <span>Standalone offline HTML · Zero external CDNs · Order-swapped blind judge</span>
     </footer>
   </main>
@@ -1030,15 +1034,196 @@ export function renderHtmlReport(ledger) {
 `;
 }
 
+function escapeMdCell(value) {
+  return String(value ?? '')
+    .replaceAll('\r\n', ' ')
+    .replaceAll('\n', ' ')
+    .replaceAll('|', '\\|')
+    .trim();
+}
+
 /**
- * Read a results.json file and write a standalone HTML report.
+ * Render a compact, GitHub Actions / PR-comment friendly Markdown summary from a results.json ledger.
  */
-export function generateReportFile(resultsPath, outPath) {
+export function renderMarkdownReport(ledger) {
+  const runs = ledger?.config?.runs || 3;
+  const summary = ledger?.summary || {};
+  const trainBase = summary.train?.baseline || summary.overall?.baseline || {};
+  const trainCand = summary.train?.candidate || summary.overall?.candidate || {};
+  const sealedCand = summary.sealed?.candidate || {};
+  const swap = summary.swapAgreement || { agreed: 0, total: 0, disagreements: 0, rate: 1 };
+  const hardFails = summary.hardFails || { baseline: 0, candidate: 0, delta: 0 };
+  const overfit = summary.overfit || { checked: false, warning: false, message: '' };
+  const ratchet = summary.ratchet || { verdict: 'REJECT', reason: '', regressionCount: 0, regressions: [] };
+  const checks = Array.isArray(ledger?.checks) ? ledger.checks : [];
+  const cases = Array.isArray(ledger?.cases) ? ledger.cases : [];
+
+  const isKeep = ratchet.verdict === 'KEEP';
+  const verdictBadge = isKeep ? '✅ **KEEP**' : '❌ **REJECT**';
+  const sealedHasCases = (sealedCand.casesTotal || 0) > 0;
+  const regressedChecks = checks.filter((c) => c.regressed);
+  const regressionCount = Math.max(Number(ratchet.regressionCount || 0), regressedChecks.length);
+
+  const genModel = `${ledger?.models?.generation?.adapter || 'mock'}/${ledger?.models?.generation?.model || 'default'}`;
+  const judgeModel = `${ledger?.models?.judge?.adapter || 'mock'}/${ledger?.models?.judge?.model || 'default'}`;
+
+  const lines = [
+    `## pass3-eval · ${escapeMdCell(ledger?.suiteName || 'pass3-eval Benchmark')} — ${verdictBadge}`,
+    '',
+    `\`k=${runs}\` · Gen: \`${escapeMdCell(genModel)}\` · Judge: \`${escapeMdCell(judgeModel)}\`${ledger?.dryRun ? ' · `DRY RUN`' : ''}`,
+    '',
+  ];
+
+  if (overfit.warning) {
+    const thresholdPct = Math.round((overfit.threshold ?? 0.15) * 100);
+    const dropText =
+      typeof overfit.dropRate === 'number'
+        ? ` (${(overfit.dropRate * 100).toFixed(1)}pp drop > ${thresholdPct}pp threshold)`
+        : '';
+    lines.push(
+      '> [!WARNING]',
+      `> **Anti-Overfit Gate Triggered (\`sealed.txt\`):** ${escapeMdCell(
+        overfit.message || `Sealed holdout pass^${runs} dropped more than ${thresholdPct}% below train.`
+      )}${dropText}`,
+      ''
+    );
+  }
+
+  if (regressionCount > 0) {
+    const names =
+      regressedChecks.length > 0
+        ? regressedChecks
+            .map((c) => `\`${c.id}\` (${c.baselinePassed}/${c.baselineTotal} → ${c.candidatePassed}/${c.candidateTotal}, ${fmtSigned(c.deltaPassed)})`)
+            .join(', ')
+        : escapeMdCell(ratchet.reason);
+    lines.push(
+      '> [!CAUTION]',
+      `> **Strict Ratchet Regression (${regressionCount}):** ${names}`,
+      ''
+    );
+  } else if (!isKeep) {
+    lines.push(
+      '> [!CAUTION]',
+      `> **Ratchet Rejected:** ${escapeMdCell(ratchet.reason || 'Candidate did not beat baseline.')}`,
+      ''
+    );
+  }
+
+  const trainCell = `${trainCand.casesPassed ?? 0}/${trainCand.casesTotal ?? 0} (${fmtPct(trainCand.passKRate)})`;
+  const trainDetails = `Base ${trainBase.casesPassed ?? 0}/${trainBase.casesTotal ?? 0} · Runs \`${trainBase.trialsPassed ?? 0}/${trainBase.trialsTotal ?? 0} → ${trainCand.trialsPassed ?? 0}/${trainCand.trialsTotal ?? 0}\` · pass@1 \`${fmtPct(trainBase.pass1Rate)} → ${fmtPct(trainCand.pass1Rate)}\``;
+
+  const sealedCell = sealedHasCases
+    ? `${sealedCand.casesPassed}/${sealedCand.casesTotal} (${fmtPct(sealedCand.passKRate)})`
+    : '—';
+  const sealedDetails = sealedHasCases
+    ? `Runs \`${sealedCand.trialsPassed}/${sealedCand.trialsTotal}\` · ${
+        overfit.warning
+          ? `⚠️ Overfit warning (${typeof overfit.dropRate === 'number' ? `-${(overfit.dropRate * 100).toFixed(1)}pp` : '>15% drop'})`
+          : 'Anti-overfit gate passed'
+      }`
+    : 'No sealed holdout cases in subset';
+
+  const swapCell = fmtPct(swap.rate);
+  const swapDetails = `\`${swap.agreed}/${swap.total}\` agreed · \`${swap.disagreements}\` disagreement(s) → \`NO\``;
+
+  const hfCell = `\`${fmtSigned(hardFails.delta)}\``;
+  const hfDetails = `All runs \`${hardFails.baseline} → ${hardFails.candidate}\` · Train \`${trainBase.hardFailsTotal ?? hardFails.baseline} → ${trainCand.hardFailsTotal ?? hardFails.candidate}\``;
+
+  const ratchetDetails = escapeMdCell(ratchet.reason || `${regressionCount} check regression(s)`);
+
+  lines.push(
+    '| Metric | Result | Details |',
+    '|---|---|---|',
+    `| **Ratchet Verdict** | ${verdictBadge} | ${ratchetDetails} |`,
+    `| **Train \`pass^${runs}\`** | \`${trainCell}\` | ${trainDetails} |`,
+    `| **Sealed Holdout \`pass^${runs}\`** | \`${sealedCell}\` | ${sealedDetails} |`,
+    `| **Swap Agreement** | \`${swapCell}\` | ${swapDetails} |`,
+    `| **Hard Fails Delta** | ${hfCell} | ${hfDetails} |`,
+    ''
+  );
+
+  if (checks.length > 0) {
+    lines.push(
+      '### Check-by-Check Delta',
+      '',
+      '| Check | Kind | Baseline | Candidate | Delta | Status |',
+      '|---|---|---:|---:|---:|---|'
+    );
+    for (const c of checks) {
+      const kindLabel =
+        c.kind === 'deterministic' && c.severity === 'hard_fail'
+          ? 'hard_fail'
+          : c.kind === 'deterministic'
+            ? 'det_check'
+            : 'blind_judge';
+      const statusLabel = c.regressed
+        ? '❌ REGRESSION'
+        : c.deltaPassed > 0
+          ? '✅ LIFT'
+          : '➖ TIED';
+      lines.push(
+        `| ${escapeMdCell(c.label || c.id)} (\`${escapeMdCell(c.id)}\`) | \`${kindLabel}\` | \`${c.baselinePassed}/${c.baselineTotal}\` (${fmtPct(c.baselineRate)}) | \`${c.candidatePassed}/${c.candidateTotal}\` (${fmtPct(c.candidateRate)}) | \`${fmtSigned(c.deltaPassed)}\` | ${statusLabel} |`
+      );
+    }
+    lines.push('');
+  }
+
+  if (cases.length > 0) {
+    const trainCount = cases.filter((c) => c.subset !== 'sealed').length;
+    const sealedCount = cases.filter((c) => c.subset === 'sealed').length;
+    lines.push(
+      `<details>`,
+      `<summary>Case-by-case summary (${cases.length} cases: ${trainCount} train, ${sealedCount} sealed)</summary>`,
+      '',
+      '| Subset | Case | Baseline | Candidate | Swap Agreement |',
+      '|---|---|---:|---:|---:|'
+    );
+    for (const item of cases) {
+      const subsetLabel = item.subset === 'sealed' ? '`SEALED`' : '`TRAIN`';
+      const bTrials = `${item.baseline?.trialsPassed ?? 0}/${runs}`;
+      const cTrials = `${item.candidate?.trialsPassed ?? 0}/${runs}`;
+      const cIcon = item.candidate?.passK ? '✅' : '❌';
+      const agreed = (item.swapMeta || []).reduce((acc, s) => acc + (s.agreed || 0), 0);
+      const total = (item.swapMeta || []).reduce((acc, s) => acc + (s.total || 0), 0);
+      const swapStr = total > 0 ? fmtPct(agreed / total) : '—';
+      lines.push(
+        `| ${subsetLabel} | ${escapeMdCell(item.title || item.id)} (\`${escapeMdCell(item.id)}\`) | \`${bTrials}\` | ${cIcon} \`${cTrials}\` | \`${swapStr}\` |`
+      );
+    }
+    lines.push('', '</details>', '');
+  }
+
+  lines.push(
+    `_pass3-eval v${pkg.version} · schema ${ledger?.schemaVersion || '1.0.0'} · strict zero-regression ratchet_`,
+    ''
+  );
+
+  return lines.join('\n');
+}
+
+/**
+ * Read a results.json file and write a standalone HTML or GitHub Actions Markdown report.
+ */
+export function generateReportFile(resultsPath, outPath, options = {}) {
+  const formatRaw = String(options.format || 'html').toLowerCase();
+  if (!['html', 'markdown', 'md'].includes(formatRaw)) {
+    throw new Error(`Unsupported report format "${options.format}". Expected "html" or "markdown".`);
+  }
+
   const absResults = resolve(resultsPath);
   const ledger = JSON.parse(readFileSync(absResults, 'utf8'));
+
+  if (formatRaw === 'markdown' || formatRaw === 'md') {
+    const markdown = renderMarkdownReport(ledger);
+    const targetOut = resolve(outPath || absResults.replace(/\.json$/i, '') + '.summary.md');
+    mkdirSync(resolve(targetOut, '..'), { recursive: true });
+    writeFileSync(targetOut, markdown, 'utf8');
+    return { outPath: targetOut, format: 'markdown', content: markdown, markdown, ledger };
+  }
+
   const html = renderHtmlReport(ledger);
   const targetOut = resolve(outPath || absResults.replace(/\.json$/i, '') + '.report.html');
   mkdirSync(resolve(targetOut, '..'), { recursive: true });
   writeFileSync(targetOut, html, 'utf8');
-  return { outPath: targetOut, html, ledger };
+  return { outPath: targetOut, format: 'html', content: html, html, ledger };
 }

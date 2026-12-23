@@ -1,0 +1,27 @@
+{
+  "name": "taco-br-mcp-eval",
+  "description": "Structured Brazilian TACO nutrition retrieval evaluation: tests raw vs cooked disambiguation, Atwater macro consistency (4P+4C+9F) via a real Node script gate, honest zero-result handling, and sealed holdout generalization.",
+  "runs": 3,
+  "concurrency": 6,
+  "subset": "all",
+  "passThreshold": "all",
+  "overfitDropThreshold": 0.15,
+  "baselineLabel": "Loose nutrition prompt (baseline)",
+  "candidateLabel": "Strict TACO MCP contract (candidate)",
+  "casesDir": "cases",
+  "checksFile": "checks.json",
+  "sealedFile": "sealed.txt",
+  "rubricFile": "rubric.md",
+  "baselineFile": "baseline.txt",
+  "candidateFile": "candidate.txt",
+  "mockFixturesFile": "mock-fixtures.json",
+  "runsDir": "runs",
+  "adapter": {
+    "type": "mock",
+    "model": "mock-taco-dry-run"
+  },
+  "judgeAdapter": {
+    "type": "mock",
+    "model": "mock-taco-judge"
+  }
+}

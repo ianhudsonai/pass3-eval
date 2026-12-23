@@ -58,12 +58,20 @@ export async function runEvalSuite(suite, options = {}) {
   const concurrency = Math.max(1, Number(suite.concurrency) || 6);
 
   const genAdapter = dryRun
-    ? createAdapter({ type: 'mock', model: 'mock-dry-run' })
-    : createAdapter(suite.adapterConfig);
+    ? createAdapter({ type: 'mock', model: 'mock-dry-run', fixtures: suite.mockFixtures || null })
+    : createAdapter(
+        suite.adapterConfig?.type === 'mock' && suite.mockFixtures
+          ? { ...suite.adapterConfig, fixtures: suite.mockFixtures }
+          : suite.adapterConfig
+      );
 
   const judgeAdapter = dryRun
-    ? createAdapter({ type: 'mock', model: 'mock-dry-run-judge' })
-    : createAdapter(suite.judgeAdapterConfig);
+    ? createAdapter({ type: 'mock', model: 'mock-dry-run-judge', fixtures: suite.mockFixtures || null })
+    : createAdapter(
+        suite.judgeAdapterConfig?.type === 'mock' && suite.mockFixtures
+          ? { ...suite.judgeAdapterConfig, fixtures: suite.mockFixtures }
+          : suite.judgeAdapterConfig
+      );
 
   // Build flat trial jobs: one job per (case, trial) so baseline + candidate + swapped judge
   // run cleanly in bounded parallel batches.
