@@ -1,0 +1,176 @@
+name: Reusable pass3-eval Gate
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        description: Path to pass3.config.json in the caller repository
+        required: false
+        type: string
+        default: pass3.config.json
+      runs:
+        description: Number of independent trials per case (pass^k)
+        required: false
+        type: number
+        default: 3
+      concurrency:
+        description: Max parallel (case, trial) workers
+        required: false
+        type: number
+        default: 6
+      subset:
+        description: Subset of cases to run (train | sealed | all)
+        required: false
+        type: string
+        default: all
+      adapter:
+        description: Optional generation adapter override (mock | command | openai-compat | gemini)
+        required: false
+        type: string
+        default: ''
+      judge-adapter:
+        description: Optional judge adapter override (mock | command | openai-compat | gemini)
+        required: false
+        type: string
+        default: ''
+      dry-run:
+        description: Run with zero-API-key deterministic mock adapter
+        required: false
+        type: boolean
+        default: false
+      fail-on-reject:
+        description: Fail the workflow with exit code 2 if ratchet REJECTs or sealed holdout overfits
+        required: false
+        type: boolean
+        default: true
+      node-version:
+        description: Node.js version (requires 22+)
+        required: false
+        type: string
+        default: '22'
+      # Recommendation: pin an exact published version (e.g. "pass3-eval@1.1.0")
+      # in production CI rather than a floating major tag like "pass3-eval@1".
+      pass3-spec:
+        description: Package spec passed to npx (pin exact version e.g. pass3-eval@1.1.0 in production CI, or "local" for ./bin/pass3-eval.mjs)
+        required: false
+        type: string
+        default: pass3-eval@1
+    secrets:
+      OPENAI_API_KEY:
+        required: false
+      GEMINI_API_KEY:
+        required: false
+    outputs:
+      verdict:
+        description: Final ratchet verdict (KEEP or REJECT)
+        value: ${{ jobs.eval-gate.outputs.verdict }}
+      results-path:
+        description: Path to the written results.json ledger
+        value: ${{ jobs.eval-gate.outputs.results-path }}
+      summary-path:
+        description: Path to the generated GitHub Markdown summary
+        value: ${{ jobs.eval-gate.outputs.summary-path }}
+      report-path:
+        description: Path to the generated standalone dark HTML report
+        value: ${{ jobs.eval-gate.outputs.report-path }}
+
+permissions:
+  contents: read
+
+jobs:
+  eval-gate:
+    name: pass3-eval Ratchet Gate
+    runs-on: ubuntu-latest
+    outputs:
+      verdict: ${{ steps.run-eval.outputs.verdict }}
+      results-path: ${{ steps.run-eval.outputs.results-path }}
+      summary-path: ${{ steps.run-eval.outputs.summary-path }}
+      report-path: ${{ steps.run-eval.outputs.report-path }}
+    steps:
+      - name: Checkout caller repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Run pass3-eval and write $GITHUB_STEP_SUMMARY
+        id: run-eval
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          INPUT_CONFIG: ${{ inputs.config }}
+          INPUT_RUNS: ${{ inputs.runs }}
+          INPUT_CONCURRENCY: ${{ inputs.concurrency }}
+          INPUT_SUBSET: ${{ inputs.subset }}
+          INPUT_ADAPTER: ${{ inputs.adapter }}
+          INPUT_JUDGE_ADAPTER: ${{ inputs.judge-adapter }}
+          INPUT_DRY_RUN: ${{ inputs.dry-run }}
+          INPUT_FAIL_ON_REJECT: ${{ inputs.fail-on-reject }}
+          INPUT_PASS3_SPEC: ${{ inputs.pass3-spec }}
+        run: |
+          set -euo pipefail
+
+          OUT_DIR="${RUNNER_TEMP:-/tmp}/pass3-eval"
+          mkdir -p "$OUT_DIR"
+          RESULTS_PATH="$OUT_DIR/results.json"
+          SUMMARY_PATH="$OUT_DIR/summary.md"
+          REPORT_PATH="$OUT_DIR/report.html"
+
+          if [ "$INPUT_PASS3_SPEC" = "local" ]; then
+            CLI=(node ./bin/pass3-eval.mjs)
+          else
+            CLI=(npx --yes "$INPUT_PASS3_SPEC")
+          fi
+
+          RUN_ARGS=(
+            run
+            --config "$INPUT_CONFIG"
+            --runs "$INPUT_RUNS"
+            --concurrency "$INPUT_CONCURRENCY"
+            --subset "$INPUT_SUBSET"
+            --out "$RESULTS_PATH"
+          )
+
+          if [ -n "$INPUT_ADAPTER" ]; then
+            RUN_ARGS+=(--adapter "$INPUT_ADAPTER")
+          fi
+          if [ -n "$INPUT_JUDGE_ADAPTER" ]; then
+            RUN_ARGS+=(--judge-adapter "$INPUT_JUDGE_ADAPTER")
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then
+            RUN_ARGS+=(--dry-run)
+          fi
+          if [ "$INPUT_FAIL_ON_REJECT" = "true" ]; then
+            RUN_ARGS+=(--fail-on-reject)
+          fi
+
+          set +e
+          "${CLI[@]}" "${RUN_ARGS[@]}"
+          RUN_EXIT=$?
+          set -e
+
+          if [ -f "$RESULTS_PATH" ]; then
+            "${CLI[@]}" report "$RESULTS_PATH" --format markdown --out "$SUMMARY_PATH"
+            "${CLI[@]}" report "$RESULTS_PATH" --format html --out "$REPORT_PATH"
+
+            if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+              cat "$SUMMARY_PATH" >> "$GITHUB_STEP_SUMMARY"
+            fi
+
+            VERDICT="$(node -e '
+              const fs = require("node:fs");
+              const ledger = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              process.stdout.write(String(ledger?.summary?.ratchet?.verdict || "REJECT"));
+            ' "$RESULTS_PATH")"
+
+            {
+              echo "verdict=$VERDICT"
+              echo "results-path=$RESULTS_PATH"
+              echo "summary-path=$SUMMARY_PATH"
+              echo "report-path=$REPORT_PATH"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+          exit "$RUN_EXIT"

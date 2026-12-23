@@ -18,5 +18,10 @@ export {
   evaluateTrialPass,
   resolveMinChecksRequired,
 } from './ratchet.mjs';
-export { escapeHtml, generateReportFile, renderHtmlReport } from './report.mjs';
+export {
+  escapeHtml,
+  generateReportFile,
+  renderHtmlReport,
+  renderMarkdownReport,
+} from './report.mjs';
 export { LEDGER_SCHEMA_VERSION, runEvalSuite } from './runner.mjs';

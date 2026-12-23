@@ -10,6 +10,15 @@ import { runEvalSuite } from './runner.mjs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const pkg = JSON.parse(readFileSync(join(__dirname, '..', 'package.json'), 'utf8'));
 
+const BOOLEAN_FLAGS = new Set([
+  'help',
+  'version',
+  'force',
+  'dry-run',
+  'json',
+  'fail-on-reject',
+]);
+
 export function parseArgv(argv) {
   const positional = [];
   const flags = {};
@@ -28,7 +37,9 @@ export function parseArgv(argv) {
       } else {
         const key = token.slice(2);
         const next = argv[i + 1];
-        if (next && !next.startsWith('-')) {
+        if (BOOLEAN_FLAGS.has(key)) {
+          flags[key] = true;
+        } else if (next && !next.startsWith('-')) {
           flags[key] = next;
           i += 1;
         } else {
@@ -40,7 +51,7 @@ export function parseArgv(argv) {
       const map = { h: 'help', v: 'version', c: 'config', o: 'out', f: 'force' };
       const key = map[short] || short;
       const next = argv[i + 1];
-      if (['help', 'version', 'force'].includes(key)) {
+      if (BOOLEAN_FLAGS.has(key)) {
         flags[key] = true;
       } else if (next && !next.startsWith('-')) {
         flags[key] = next;
@@ -78,16 +89,19 @@ Usage:
         --adapter <name>        Override adapter: ${ADAPTER_NAMES.join(' | ')}
         --judge-adapter <name>  Override judge adapter: ${ADAPTER_NAMES.join(' | ')}
         --dry-run               Run instantly with deterministic mock adapter
+        --fail-on-reject        Exit with code 2 if ratchet REJECTs or anti-overfit gate fails
         --out <path>            Write results JSON to a specific path
         --json                  Print final summary as JSON to stdout
 
-  pass3-eval report <results.json> [--out report.html]
-      Generate a standalone, zero-CDN Dark-Editorial HTML Benchmark Report.
+  pass3-eval report <results.json> [--format html|markdown] [--out report.html]
+      Generate a standalone Dark-Editorial HTML report (default) or a compact
+      GitHub Actions Markdown PR summary (--format markdown).
 
 Examples:
   pass3-eval init my-eval
-  cd my-eval && pass3-eval run --dry-run
+  cd my-eval && pass3-eval run --dry-run --fail-on-reject
   pass3-eval report runs/<timestamp>/results.json --out report.html
+  pass3-eval report runs/<timestamp>/results.json --format markdown --out summary.md
 `;
 }
 
@@ -177,17 +191,35 @@ export async function runCli(argv, io = {}) {
         stdout(`  Ledger saved:   ${ledgerPath}`);
       }
 
+      const failOnReject = Boolean(flags['fail-on-reject']);
+      const ratchetRejected = ledger.summary.ratchet.verdict !== 'KEEP';
+      const overfitFailed = Boolean(ledger.summary.overfit?.warning);
+      if (failOnReject && (ratchetRejected || overfitFailed)) {
+        const reasons = [];
+        if (ratchetRejected) reasons.push(`ratchet=${ledger.summary.ratchet.verdict}`);
+        if (overfitFailed) reasons.push('anti-overfit gate triggered');
+        stderr(`CI gate failed (--fail-on-reject): ${reasons.join(', ')}`);
+        return 2;
+      }
+
       return 0;
     }
 
     if (command === 'report') {
       const resultsPath = args[0];
       if (!resultsPath) {
-        throw new Error('Missing <results.json> argument. Usage: pass3-eval report <results.json> [--out report.html]');
+        throw new Error(
+          'Missing <results.json> argument. Usage: pass3-eval report <results.json> [--format html|markdown] [--out report.html]'
+        );
       }
       const outPath = typeof flags.out === 'string' ? flags.out : undefined;
-      const result = generateReportFile(resultsPath, outPath);
-      stdout(`Generated standalone dark HTML report: ${result.outPath}`);
+      const format = typeof flags.format === 'string' ? flags.format : 'html';
+      const result = generateReportFile(resultsPath, outPath, { format });
+      if (result.format === 'markdown') {
+        stdout(`Generated GitHub Actions Markdown summary: ${result.outPath}`);
+      } else {
+        stdout(`Generated standalone dark HTML report: ${result.outPath}`);
+      }
       return 0;
     }
 

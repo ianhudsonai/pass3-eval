@@ -27,6 +27,10 @@ export function loadSuiteConfig(configPath, overrides = {}) {
   const baselinePath = resolveRel(overrides.baseline ?? raw.baselineFile, 'baseline.txt');
   const candidatePath = resolveRel(overrides.candidate ?? raw.candidateFile, 'candidate.txt');
   const runsDir = resolveRel(raw.runsDir, 'runs');
+  const mockFixturesPath = resolveRel(
+    overrides.mockFixturesFile ?? raw.mockFixturesFile ?? raw.adapter?.fixturesFile,
+    null
+  );
 
   if (!existsSync(casesDir)) {
     throw new Error(`Cases directory not found: ${casesDir}`);
@@ -46,6 +50,10 @@ export function loadSuiteConfig(configPath, overrides = {}) {
   const rubric = existsSync(rubricPath) ? readFileSync(rubricPath, 'utf8').trim() : '';
   const baselinePrompt = readFileSync(baselinePath, 'utf8').trim();
   const candidatePrompt = readFileSync(candidatePath, 'utf8').trim();
+  const mockFixtures =
+    mockFixturesPath && existsSync(mockFixturesPath)
+      ? JSON.parse(readFileSync(mockFixturesPath, 'utf8'))
+      : null;
 
   const allCases = loadCases(casesDir, answersDir, sealedIds);
   const subset = overrides.subset || raw.subset || 'all';
@@ -78,6 +86,7 @@ export function loadSuiteConfig(configPath, overrides = {}) {
     adapterConfig: overrides.adapterConfig ?? raw.adapter ?? { type: 'mock' },
     judgeAdapterConfig:
       overrides.judgeAdapterConfig ?? raw.judgeAdapter ?? overrides.adapterConfig ?? raw.adapter ?? { type: 'mock' },
+    mockFixtures,
     cases: selectedCases,
     totalCasesInSuite: allCases.length,
     sealedIds: Array.from(sealedIds),

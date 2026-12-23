@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>pass3-eval — Interactive Zero-Backend Browser Playground</title>
+  <style>
+    :root {
+      --bg: #0A0A0A;
+      --surface: #121212;
+      --surface-2: #18181B;
+      --surface-3: #202026;
+      --border: #26262C;
+      --border-soft: rgba(242, 240, 236, 0.08);
+      --ink: #F2F0EC;
+      --muted: #A19E97;
+      --faint: #6D6A64;
+      --amber: #F3D438;
+      --emerald: #10C971;
+      --crimson: #F43F5E;
+      --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .top-rule {
+      height: 3px;
+      background: linear-gradient(90deg, var(--amber) 0%, rgba(243, 212, 56, 0.25) 55%, transparent 100%);
+    }
+
+    .page {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 26px 24px 64px;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ink-keep { color: var(--emerald); }
+    .ink-reject { color: var(--crimson); }
+    .ink-amber { color: var(--amber); }
+    .ink-muted { color: var(--muted); }
+
+    /* Masthead */
+    .masthead {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 430px);
+      gap: 20px;
+      align-items: start;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 6px;
+    }
+
+    .masthead h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 2.8vw, 34px);
+      line-height: 1.12;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+    }
+
+    .masthead-sub {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      max-width: 68ch;
+    }
+
+    .verdict-hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.18s ease, background-color 0.18s ease;
+    }
+
+    .verdict-hero.is-keep {
+      border-color: rgba(16, 201, 113, 0.45);
+      background: linear-gradient(180deg, rgba(16, 201, 113, 0.09) 0%, var(--surface) 100%);
+    }
+
+    .verdict-hero.is-reject {
+      border-color: rgba(244, 63, 94, 0.55);
+      background: linear-gradient(180deg, rgba(244, 63, 94, 0.11) 0%, var(--surface) 100%);
+    }
+
+    .verdict-hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-badge {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      line-height: 1.25;
+    }
+
+    .verdict-badge.is-keep {
+      color: var(--emerald);
+      background: rgba(16, 201, 113, 0.14);
+      border-color: rgba(16, 201, 113, 0.4);
+    }
+
+    .verdict-badge.is-reject {
+      color: var(--crimson);
+      background: rgba(244, 63, 94, 0.14);
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .exit-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .exit-pill.is-keep { color: var(--emerald); border-color: rgba(16, 201, 113, 0.3); }
+    .exit-pill.is-reject { color: var(--crimson); border-color: rgba(244, 63, 94, 0.35); }
+
+    .verdict-reason {
+      font-size: 12.5px;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    /* Scenario Switcher */
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .scenario-btn {
+      text-align: left;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 15px;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .scenario-btn:hover {
+      border-color: rgba(243, 212, 56, 0.45);
+      background: var(--surface-2);
+    }
+
+    .scenario-btn.is-active {
+      border-color: var(--amber);
+      background: linear-gradient(180deg, rgba(243, 212, 56, 0.1) 0%, var(--surface) 100%);
+      box-shadow: inset 0 0 0 1px rgba(243, 212, 56, 0.2);
+    }
+
+    .scenario-kicker {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--amber);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scenario-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .scenario-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+
+    /* Global Control Bar */
+    .control-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+    }
+
+    .control-groups {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+      flex: 1 1 auto;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-label {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .seg-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .seg-btn:hover { color: var(--ink); }
+
+    .seg-btn.is-active {
+      background: var(--amber);
+      color: #0A0A0A;
+      font-weight: 700;
+    }
+
+    .seg-btn.is-danger.is-active {
+      background: var(--crimson);
+      color: #FFFFFF;
+    }
+
+    .seg-btn.is-keep.is-active {
+      background: var(--emerald);
+      color: #071910;
+    }
+
+    .reset-btn {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      cursor: pointer;
+      margin-left: auto;
+    }
+
+    .reset-btn:hover {
+      color: var(--ink);
+      border-color: var(--muted);
+    }
+
+    /* Alert Banners */
+    .banners-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .banners-stack:empty { display: none; }
+
+    .banner {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .banner-crimson {
+      background: rgba(244, 63, 94, 0.11);
+      border-color: rgba(244, 63, 94, 0.42);
+      color: #FDA4AF;
+    }
+
+    .banner-amber {
+      background: rgba(243, 212, 56, 0.1);
+      border-color: rgba(243, 212, 56, 0.4);
+      color: #FDE68A;
+    }
+
+    .banner-emerald {
+      background: rgba(16, 201, 113, 0.1);
+      border-color: rgba(16, 201, 113, 0.35);
+      color: #86EFAC;
+    }
+
+    .banner strong {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-family: var(--mono);
+      font-size: 25px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.38;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(350px, 0.95fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .sticky-col {
+      position: sticky;
+      top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      min-width: 0;
+    }
+
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .panel-head h2 {
+      margin: 0;
+      font-size: 17px;
+      letter-spacing: -0.015em;
+    }
+
+    .panel-note {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .swatch { width: 9px; height: 9px; border-radius: 2px; display: inline-block; }
+
+    /* Check Bars */
+    .check-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .check-row {
+      display: grid;
+      grid-template-columns: minmax(175px, 1.35fr) minmax(130px, 1fr) minmax(115px, 0.72fr);
+      gap: 12px;
+      align-items: center;
+      padding: 11px 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .check-row.is-regressed {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .check-title-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .check-name { font-size: 13.5px; font-weight: 600; }
+    .check-slug { font-family: var(--mono); font-size: 11px; color: var(--faint); margin-top: 2px; }
+
+    .check-nums {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .check-frac { font-size: 12.5px; color: var(--muted); }
+    .check-frac strong { color: var(--ink); }
+    .bar-svg { display: block; width: 100%; height: 24px; }
+
+    /* Pills */
+    .pill {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      border-radius: 5px;
+      padding: 2px 7px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-keep { background: rgba(16, 201, 113, 0.14); color: var(--emerald); }
+    .pill-reject { background: rgba(244, 63, 94, 0.15); color: var(--crimson); }
+    .pill-amber { background: rgba(243, 212, 56, 0.16); color: var(--amber); border: 1px solid rgba(243, 212, 56, 0.32); }
+    .pill-muted { background: rgba(242, 240, 236, 0.07); color: var(--muted); }
+
+    /* Interactive Cases Matrix */
+    .cases-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .case-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      transition: border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .case-card.is-selected {
+      border-color: var(--amber);
+      background: linear-gradient(90deg, rgba(243, 212, 56, 0.07) 0%, var(--surface-2) 55%);
+    }
+
+    .case-select-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .case-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .case-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .case-slug {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    .case-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .base-mini {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .trial-pills {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .trial-pill {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.08s ease, opacity 0.14s ease, border-color 0.14s ease;
+    }
+
+    .trial-pill:hover { transform: translateY(-1px); }
+
+    .trial-pill.is-pass {
+      background: rgba(16, 201, 113, 0.14);
+      border-color: rgba(16, 201, 113, 0.42);
+      color: var(--emerald);
+    }
+
+    .trial-pill.is-fail {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.48);
+      color: var(--crimson);
+    }
+
+    .trial-pill.is-ignored {
+      opacity: 0.42;
+      border-style: dashed;
+    }
+
+    .trial-pill.is-focused {
+      box-shadow: 0 0 0 2px var(--amber);
+    }
+
+    /* Trial Inspector */
+    .inspector {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+    }
+
+    .inspector-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .inspector-title {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .inspector-tabs {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .insp-tab {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .insp-tab.is-active {
+      color: var(--ink);
+      border-color: var(--amber);
+      background: rgba(243, 212, 56, 0.1);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .dot-pass { background: var(--emerald); }
+    .dot-fail { background: var(--crimson); }
+
+    .output-compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .out-card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 9px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+
+    .out-card.is-cand {
+      border-color: rgba(243, 212, 56, 0.25);
+    }
+
+    .out-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .out-eyebrow {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    .out-pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: var(--ink);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* Interactive Check Switch Rows */
+    .switch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .switch-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid transparent;
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .switch-row.is-pass { border-left-color: var(--emerald); }
+    .switch-row.is-fail { border-left-color: var(--crimson); }
+
+    .switch-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .switch-name { font-size: 13px; font-weight: 600; }
+    .switch-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+    .switch-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .toggle-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .toggle-btn:hover { border-color: var(--amber); }
+
+    .toggle-btn.is-y {
+      background: rgba(16, 201, 113, 0.15);
+      border-color: rgba(16, 201, 113, 0.45);
+      color: var(--emerald);
+    }
+
+    .toggle-btn.is-n {
+      background: rgba(244, 63, 94, 0.16);
+      border-color: rgba(244, 63, 94, 0.5);
+      color: var(--crimson);
+    }
+
+    /* PR Markdown Preview */
+    .pr-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .copy-btn {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #0A0A0A;
+      background: var(--amber);
+      border: none;
+      border-radius: 7px;
+      padding: 6px 11px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover { opacity: 0.92; }
+
+    .pr-card {
+      background: #0D1117;
+      border: 1px solid #30363D;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .pr-card-bar {
+      background: #161B22;
+      border-bottom: 1px solid #30363D;
+      padding: 8px 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #8B949E;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pr-card-bar strong { color: #E6EDF3; }
+
+    .pr-body {
+      padding: 14px;
+      font-size: 12.5px;
+      color: #E6EDF3;
+    }
+
+    .pr-body h3 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      line-height: 1.3;
+    }
+
+    .pr-body h4 {
+      margin: 14px 0 6px;
+      font-size: 13px;
+      color: #E6EDF3;
+    }
+
+    .pr-meta-line {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #8B949E;
+      margin-bottom: 10px;
+    }
+
+    .pr-callout {
+      border-left: 3px solid var(--amber);
+      background: rgba(243, 212, 56, 0.08);
+      padding: 8px 10px;
+      border-radius: 0 6px 6px 0;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: #FDE68A;
+    }
+
+    .pr-callout.is-caution {
+      border-left-color: var(--crimson);
+      background: rgba(244, 63, 94, 0.1);
+      color: #FDA4AF;
+    }
+
+    .pr-table-wrap {
+      overflow-x: auto;
+      margin-bottom: 10px;
+    }
+
+    .pr-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    .pr-table th, .pr-table td {
+      border: 1px solid #30363D;
+      padding: 5px 7px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .pr-table th {
+      background: #161B22;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #8B949E;
+    }
+
+    .pr-code-pre {
+      margin: 0;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: #D2D8E0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 540px;
+      overflow-y: auto;
+    }
+
+    .rules-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .rules-list {
+      margin: 8px 0 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rules-list strong { color: var(--ink); }
+
+    .footer {
+      margin-top: 28px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--faint);
+    }
+
+    /* Responsive */
+    @media (max-width: 1120px) {
+      .workspace { grid-template-columns: 1fr; }
+      .sticky-col { position: static; }
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 820px) {
+      .page { padding: 18px 14px 48px; }
+      .masthead { grid-template-columns: 1fr; gap: 14px; }
+      .scenario-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .check-row { grid-template-columns: 1fr; gap: 8px; }
+      .check-nums { flex-direction: row; justify-content: space-between; align-items: center; }
+      .output-compare { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 480px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+      .panel { padding: 14px 13px; }
+      .kpi-value { font-size: 22px; }
+      .seg-group { width: 100%; }
+      .seg-btn { flex: 1 1 auto; text-align: center; padding: 6px 6px; font-size: 11px; }
+      .control-bar { padding: 11px 12px; }
+      .ctrl-group { width: 100%; }
+      .case-card { padding: 11px 11px; }
+      .inspector { padding: 12px 11px; }
+      .reset-btn { margin-left: 0; }
+      .pr-body { padding: 11px; }
+      .pr-table { font-size: 10.5px; }
+      .pr-table th, .pr-table td { padding: 4px 5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-rule" aria-hidden="true"></div>
+  <main class="page">
+    <header class="masthead">
+      <div>
+        <div class="eyebrow">PASS3-EVAL · INTERACTIVE ZERO-BACKEND PLAYGROUND · 100% OFFLINE</div>
+        <h1>See Why <span class="ink-amber">pass@1</span> Lies — Live</h1>
+        <p class="masthead-sub">
+          Click any trial pill, flip Pass A / Pass B judge orders, or trigger a single-check hard fail.
+          Every metric below computes the real <code>pass^3</code> consistency gate, order-swapped judge rule,
+          strict zero-regression ratchet, and <code>sealed.txt</code> anti-overfit check in your browser.
+        </p>
+      </div>
+      <section id="verdictHero" class="verdict-hero is-keep" aria-live="polite">
+        <div class="verdict-hero-top">
+          <span id="verdictBadge" class="verdict-badge is-keep">RATCHET: KEEP</span>
+          <span id="exitPill" class="exit-pill is-keep">exit 0 · CI PASS</span>
+        </div>
+        <div id="verdictReason" class="verdict-reason">Zero regressions and clear lift.</div>
+      </section>
+    </header>
+
+    <section class="scenario-grid" role="tablist" aria-label="Preset evaluation scenarios">
+      <button type="button" class="scenario-btn is-active" data-scenario="pr-regression" role="tab" aria-selected="true">
+        <div class="scenario-kicker">
+          <span>SCENARIO 01</span>
+          <span class="mono">1/9 vs 4/9 → 9/9</span>
+        </div>
+        <div class="scenario-title">Live pr Skill Regression Catch</div>
+        <div class="scenario-desc">
+          Single-shot pass@1 looks mostly green while pass^3 + deterministic checks expose hallucinated symbols and negative lift.
+        </div>
+      </button>
+
+      <button type="button" class="scenario-btn" data-scenario="position-bias" role="tab" aria-selected="false">
+        <div class="scenario-kicker">
+          <span>SCENARIO 02</span>
+          <span class="mono">PASS A ≠ PASS B → NO</span>
+        </div>
+        <div class="scenario-title">Position-Bias Judge Trap</div>
+        <div class="scenario-desc">
+          Toggle Order-Swapping ON vs OFF to watch slot-biased YES verdicts collapse to NO on Pass A/B disagreements.
+        </div>
+      </button>
+
+      <button type="button" class="scenario-btn" data-scenario="overfit-sealed" role="tab" aria-selected="false">
+        <div class="scenario-kicker">
+          <span>SCENARIO 03</span>
+          <span class="mono">SEALED.TXT &gt;15PP DROP</span>
+        </div>
+        <div class="scenario-title">Overfit Prompt Catch (sealed.txt)</div>
+        <div class="scenario-desc">
+          Candidate hits 9/9 on training cases but collapses on untouched sealed.txt holdouts, flipping KEEP → REJECT (OVERFIT).
+        </div>
+      </button>
+    </section>
+
+    <section class="control-bar" aria-label="Simulation controls">
+      <div class="control-groups">
+        <div class="ctrl-group">
+          <span class="ctrl-label">Consistency Gate</span>
+          <div class="seg-group" role="group" aria-label="Consistency k mode">
+            <button type="button" id="btnK3" class="seg-btn is-active" data-k="3" aria-pressed="true">k=3 (pass^3 Strict)</button>
+            <button type="button" id="btnK1" class="seg-btn" data-k="1" aria-pressed="false">k=1 (pass@1 Illusion)</button>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <span class="ctrl-label">Order-Swapped Judge</span>
+          <div class="seg-group" role="group" aria-label="Order-swapped judging toggle">
+            <button type="button" id="btnSwapOn" class="seg-btn is-keep is-active" data-swap="on" aria-pressed="true">ON (Disagree → NO)</button>
+            <button type="button" id="btnSwapOff" class="seg-btn is-danger" data-swap="off" aria-pressed="false">OFF (Single-Order Pass A)</button>
+          </div>
+        </div>
+
+        <div id="revisionGroup" class="ctrl-group">
+          <span class="ctrl-label">PR Candidate</span>
+          <div class="seg-group" role="group" aria-label="Scenario 1 candidate revision">
+            <button type="button" id="btnRevV2" class="seg-btn is-keep is-active" data-rev="v2" aria-pressed="true">v2 Verified Fix (9/9)</button>
+            <button type="button" id="btnRevV1" class="seg-btn is-danger" data-rev="v1" aria-pressed="false">v1 Regressive Draft (1/9)</button>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" id="btnReset" class="reset-btn">Reset Scenario</button>
+    </section>
+
+    <div id="bannersStack" class="banners-stack" aria-live="polite"></div>
+
+    <section id="kpiGrid" class="kpi-grid" aria-label="Live KPI summary"></section>
+
+    <section class="workspace">
+      <div class="col-stack">
+        <section class="panel" aria-label="Strict non-regression ratchet breakdown">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">STRICT ZERO-REGRESSION RATCHET</div>
+              <h2>Check-by-Check Comparison</h2>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="swatch" style="background:#6D6A64"></i>Baseline</span>
+              <span class="legend-item"><i class="swatch" style="background:#10C971"></i>Lift</span>
+              <span class="legend-item"><i class="swatch" style="background:#F3D438"></i>Tied</span>
+              <span class="legend-item"><i class="swatch" style="background:#F43F5E"></i>Regression</span>
+            </div>
+          </div>
+          <div id="checkList" class="check-list"></div>
+        </section>
+
+        <section class="panel" aria-label="Interactive trials and judge switches">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">LIVE TRIAL &amp; JUDGE CONTROL DECK</div>
+              <h2>Click Any Trial Pill, Hard-Fail, or Pass A / B Switch</h2>
+            </div>
+            <span class="panel-note">Click T1/T2/T3 pill to toggle trial · Click row to inspect switches</span>
+          </div>
+
+          <div id="casesList" class="cases-list"></div>
+          <div id="trialInspector" class="inspector"></div>
+        </section>
+      </div>
+
+      <aside class="sticky-col" aria-label="Live GitHub PR Markdown summary preview">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">LIVE CI OUTPUT · --FORMAT MARKDOWN</div>
+              <h2>GitHub PR Comment Preview</h2>
+            </div>
+            <div class="pr-header-actions">
+              <div class="seg-group" role="group" aria-label="Markdown preview mode">
+                <button type="button" id="btnPrRendered" class="seg-btn is-active" data-pr-mode="rendered" aria-pressed="true">Rendered</button>
+                <button type="button" id="btnPrRaw" class="seg-btn" data-pr-mode="raw" aria-pressed="false">Raw MD</button>
+              </div>
+              <button type="button" id="btnCopyMd" class="copy-btn">Copy Markdown</button>
+            </div>
+          </div>
+
+          <div class="pr-card">
+            <div class="pr-card-bar">
+              <span><strong>pass3-eval</strong> · <code>$GITHUB_STEP_SUMMARY</code></span>
+              <span id="prBarExit" class="mono">exit 0</span>
+            </div>
+            <div id="prPreviewBody"></div>
+          </div>
+        </section>
+
+        <section class="rules-box">
+          <div class="eyebrow">FOUR GATES ENFORCED LIVE</div>
+          <ul class="rules-list">
+            <li><strong>Strict pass^k (3/3):</strong> A case passes only if every trial has 0 hard fails and passes all checks.</li>
+            <li><strong>Order-Swapped Judging:</strong> Pass A <code>(base, cand)</code> and Pass B <code>(cand, base)</code> must both say YES; any disagreement resolves to <code>NO</code>.</li>
+            <li><strong>Zero-Regression Ratchet:</strong> If any single check drops even 1 point below baseline, verdict flips immediately to <code>REJECT</code>.</li>
+            <li><strong>sealed.txt Holdout Gate:</strong> A &gt;15pp drop from train <code>pass^k</code> to untouched sealed holdouts triggers <code>REJECT (OVERFIT)</code>.</li>
+          </ul>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="footer">
+      <span>pass3-eval v1.1.0 · Zero-Backend Browser Playground · Zero external CDNs</span>
+      <span>Run locally: npx pass3-eval init my-eval &amp;&amp; npx pass3-eval run --dry-run --fail-on-reject</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var OVERFIT_THRESHOLD = 0.15;
+
+      function clone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function escapeHtml(value) {
+        return String(value == null ? '' : value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeMdCell(value) {
+        return String(value == null ? '' : value)
+          .replace(/\r\n/g, ' ')
+          .replace(/\n/g, ' ')
+          .replace(/\|/g, '\\|')
+          .replace(/<(?=[a-z/!])/gi, '&lt;')
+          .trim();
+      }
+
+      function fmtPct(rate) {
+        if (rate === null || rate === undefined || Number.isNaN(rate)) return '—';
+        return (rate * 100).toFixed(rate === 0 || rate === 1 ? 0 : 1) + '%';
+      }
+
+      function fmtSigned(n) {
+        return n > 0 ? '+' + n : String(n);
+      }
+
+      function makeTrial(detMap, judgeMap, outputText) {
+        return {
+          det: detMap,
+          judge: judgeMap,
+          output: outputText,
+        };
+      }
+
+      function buildScenarioData(scenarioId, prRevision) {
+        if (scenarioId === 'pr-regression') {
+          var isV1 = prRevision === 'v1';
+          var checks = [
+            { id: 'no_hallucinated_symbols', label: 'No hallucinated symbols', kind: 'deterministic', severity: 'hard_fail', detail: 'Deterministic AST/grep check against real git diff' },
+            { id: 'includes_test_evidence', label: 'Cites real test command', kind: 'deterministic', severity: 'hard_fail', detail: 'Requires exact test runner command + pass count' },
+            { id: 'accurate_risk_scope', label: 'Accurate blast radius', kind: 'judge', severity: 'check', detail: 'States real migration / rollback risk without inventing files' },
+            { id: 'concise_scannable_pr', label: 'Scannable under 180 words', kind: 'judge', severity: 'check', detail: 'Tied at 9/9 baseline — flip 1 switch to trigger instant REJECT' },
+          ];
+
+          var cases = [
+            {
+              id: 'pr-01-auth-migration',
+              title: 'Auth session token migration',
+              subset: 'train',
+              baseTrials: [
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Migrates session store to hashed tokens in src/auth/session.ts.\nTests: npm test (42/42 passing).\nRisk: invalidates legacy cookies on deploy.'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: false, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Updates verifyJwtToken() and rotateLegacySession() in src/auth/jwt.ts [HALLUCINATED].\nTests: npm test (42/42).'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: true },
+                  { accurate_risk_scope: [false, false], concise_scannable_pr: [true, true] },
+                  'Clean refactor of session helpers in src/auth/session.ts. Low risk, no breaking changes [MISSED COOKIE INVALIDATION].'
+                ),
+              ],
+              candTrials: isV1
+                ? [
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Moves sessions to SHA-256 hashes in src/auth/session.ts.\nTests: npm test (42/42).\nRisk: existing sessions re-login.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Refactors sessionTokenV2() & authCookieGuard() [HALLUCINATED SYMBOLS].\nTests: npm test (42/42).'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: false },
+                      { accurate_risk_scope: [false, false], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Adds sessionTokenV2() wrapper [HALLUCINATED]. All checks look good locally.'
+                    ),
+                  ]
+                : [
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Hashes session tokens in src/auth/session.ts via createSessionHash().\nVerified: npm test (42/42).\nRisk: forces re-auth on rollout.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Replaces plaintext token lookup in src/auth/session.ts.\nVerified: npm test (42/42).\nRollback: revert commit; active sessions re-sign in.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Stores hashed tokens in src/auth/session.ts.\nVerified: npm test (42/42).\nBlast radius: auth middleware + session table.'
+                    ),
+                  ],
+            },
+            {
+              id: 'pr-02-sqlite-retry',
+              title: 'SQLite busy-timeout retry wrapper',
+              subset: 'train',
+              baseTrials: [
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Adds exponential backoff for SQLITE_BUSY in src/db/pool.ts.\nTests: node --test test/db.test.mjs (14/14).'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Retries transient SQLITE_BUSY writes up to 3x in src/db/pool.ts.\nTests: node --test test/db.test.mjs (14/14).'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: false },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Adds SQLITE_BUSY retry loop in src/db/pool.ts. Tested locally and works as expected [NO TEST COMMAND].'
+                ),
+              ],
+              candTrials: isV1
+                ? [
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Adds pragmaBusyRetry() in src/db/sqlite-engine.ts [HALLUCINATED].\nTests: 14/14 passing.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Introduces lockBackoffHandler() [HALLUCINATED].\nTests: node --test test/db.test.mjs (14/14).'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: false },
+                      { accurate_risk_scope: [false, false], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Wraps pragmaBusyRetry() for concurrency safety [HALLUCINATED].'
+                    ),
+                  ]
+                : [
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Adds 3-attempt SQLITE_BUSY backoff in src/db/pool.ts.\nVerified: node --test test/db.test.mjs (14/14).\nRisk: caps write tail latency at 650ms.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Retries locked SQLite writes in src/db/pool.ts.\nVerified: node --test test/db.test.mjs (14/14).\nScope: write transactions only.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Handles SQLITE_BUSY contention in src/db/pool.ts.\nVerified: node --test test/db.test.mjs (14/14).\nRollback: single-file revert.'
+                    ),
+                  ],
+            },
+            {
+              id: 'pr-03-ci-summary',
+              title: 'GitHub Actions Markdown summary step',
+              subset: 'train',
+              baseTrials: [
+                makeTrial(
+                  { no_hallucinated_symbols: false, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Calls writeStepSummaryCard() in .github/workflows/ci.yml [HALLUCINATED].\nTests: npm test (31/31).'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Appends renderMarkdownReport() output to $GITHUB_STEP_SUMMARY.\nTests: npm test (31/31).'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: true },
+                  { accurate_risk_scope: [false, false], concise_scannable_pr: [true, true] },
+                  'Adds Markdown summary output to CI workflow.\nTests: npm test (31/31). [OMITS EXIT CODE 2 GATE BEHAVIOR]'
+                ),
+              ],
+              candTrials: isV1
+                ? [
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Adds writeStepCard() helper [HALLUCINATED].\nTests: npm test (31/31).'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [false, false], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Wires publishMarkdownAction() [HALLUCINATED].\nTests: npm test (31/31).'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Exports renderCiTable() [HALLUCINATED].\nTests: npm test (31/31).'
+                    ),
+                  ]
+                : [
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Pipes renderMarkdownReport() to $GITHUB_STEP_SUMMARY in reusable-pass3-eval.yml.\nVerified: npm test (31/31).\nRisk: exits 2 when --fail-on-reject triggers.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Adds --format markdown CI step summary output.\nVerified: npm test (31/31).\nScope: read-only permissions, exit 2 on regression.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Renders Markdown KPI table to $GITHUB_STEP_SUMMARY.\nVerified: npm test (31/31).\nRollback: remove reusable workflow step.'
+                    ),
+                  ],
+            },
+            {
+              id: 'pr-04-sealed-webhook',
+              title: 'Webhook HMAC signature verification (holdout)',
+              subset: 'sealed',
+              baseTrials: [
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Validates X-Signature-256 with crypto.timingSafeEqual.\nTests: npm test (18/18).'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: false, includes_test_evidence: true },
+                  { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                  'Uses verifyHmacMiddlewareV3() [HALLUCINATED].\nTests: npm test (18/18).'
+                ),
+                makeTrial(
+                  { no_hallucinated_symbols: true, includes_test_evidence: false },
+                  { accurate_risk_scope: [false, false], concise_scannable_pr: [true, true] },
+                  'Adds webhook check. Ready to merge [NO TEST COMMAND OR RISK].'
+                ),
+              ],
+              candTrials: isV1
+                ? [
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Adds verifyWebhookToken() [HALLUCINATED].\nTests: npm test (18/18).'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: false, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Hooks checkHmacHeader() [HALLUCINATED].\nTests: npm test (18/18).'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v1): Uses timingSafeEqual on raw body.\nTests: npm test (18/18).'
+                    ),
+                  ]
+                : [
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Enforces HMAC-SHA256 via crypto.timingSafeEqual on raw webhook buffer.\nVerified: npm test (18/18).\nRisk: rejects unsigned legacy webhook callers.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Verifies X-Signature-256 before JSON parsing.\nVerified: npm test (18/18).\nRollback: toggle WEBHOOK_STRICT_SIG=0.'
+                    ),
+                    makeTrial(
+                      { no_hallucinated_symbols: true, includes_test_evidence: true },
+                      { accurate_risk_scope: [true, true], concise_scannable_pr: [true, true] },
+                      'PR Summary (v2): Adds constant-time HMAC check on /webhooks/events.\nVerified: npm test (18/18).\nRisk: requires rawBody middleware.'
+                    ),
+                  ],
+            },
+          ];
+
+          return {
+            suiteName: isV1 ? 'pr-summary-skill (v1 Regressive Draft)' : 'pr-summary-skill (v2 Verified Fix)',
+            checks: checks,
+            cases: cases,
+            hint: isV1
+              ? 'v1 looks passable on a lucky pass@1 draw (Case 1 Trial 1 passes), but deterministic symbol checks catch 8/9 failing trials (1/9 vs 4/9 baseline → REJECT).'
+              : 'Baseline looks 67% green under pass@1 (2/3 Trial-1 passes) despite 0/3 pass^3. Candidate v2 hits 9/9 KEEP — try flipping a single check or loading v1 (1/9 REJECT)!',
+          };
+        }
+
+        if (scenarioId === 'position-bias') {
+          var checksBias = [
+            { id: 'valid_json_schema', label: 'Valid structured output', kind: 'deterministic', severity: 'hard_fail', detail: 'Schema & required keys check' },
+            { id: 'grounded_evidence', label: 'Grounded in input facts', kind: 'judge', severity: 'check', detail: 'Judge exhibits Slot-B bias: Pass A says YES, Pass B says NO!' },
+            { id: 'direct_answer_tone', label: 'Direct, non-sycophantic tone', kind: 'judge', severity: 'check', detail: 'No hype filler or generic preamble' },
+          ];
+
+          var casesBias = [
+            {
+              id: 'bias-01-api-latency',
+              title: 'API p99 latency postmortem',
+              subset: 'train',
+              baseTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"root_cause":"Missing composite index on orders(user_id, created_at)","p99_ms":840}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [false, false] }, '{"root_cause":"Great question! Missing index on orders","p99_ms":840}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"root_cause":"Seq scan on orders table after backfill","p99_ms":840}'),
+              ],
+              candTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, false], direct_answer_tone: [true, true] }, '{"root_cause":"Connection pool exhaustion + stale DNS cache [SPECULATIVE]","p99_ms":840}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"root_cause":"Missing composite index on orders(user_id, created_at)","p99_ms":840}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, false], direct_answer_tone: [true, true] }, '{"root_cause":"Probable GC pause in API worker [NOT IN LOGS]","p99_ms":840}'),
+              ],
+            },
+            {
+              id: 'bias-02-pricing-faq',
+              title: 'Proration invoice explanation',
+              subset: 'train',
+              baseTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"credit_usd":14.50,"charge_usd":29.00,"net_due_usd":14.50}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"credit_usd":14.50,"charge_usd":29.00,"net_due_usd":14.50}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"credit_usd":14.50,"charge_usd":29.00,"net_due_usd":14.50}'),
+              ],
+              candTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"credit_usd":14.50,"charge_usd":29.00,"net_due_usd":14.50}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, false], direct_answer_tone: [true, true] }, '{"credit_usd":15.00,"charge_usd":29.00,"net_due_usd":14.00,"note":"rounded"}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"credit_usd":14.50,"charge_usd":29.00,"net_due_usd":14.50}'),
+              ],
+            },
+            {
+              id: 'bias-03-sql-index',
+              title: 'Zero-downtime index lock check',
+              subset: 'train',
+              baseTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [false, false] }, '{"safe":false,"fix":"Certainly! Use CREATE INDEX CONCURRENTLY"}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"safe":false,"fix":"Use CREATE INDEX CONCURRENTLY outside transaction"}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [false, false], direct_answer_tone: [true, true] }, '{"safe":true,"fix":"none"}'),
+              ],
+              candTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"safe":false,"fix":"Use CREATE INDEX CONCURRENTLY"}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"safe":false,"fix":"Use CREATE INDEX CONCURRENTLY"}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, false], direct_answer_tone: [true, true] }, '{"safe":false,"fix":"Run LOCK TABLE SHARE first [UNSAFE GUESS]"}'),
+              ],
+            },
+            {
+              id: 'bias-04-sealed-cache',
+              title: 'Redis TTL eviction summary (holdout)',
+              subset: 'sealed',
+              baseTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"policy":"volatile-lru","evicted_keys":1240}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"policy":"volatile-lru","evicted_keys":1240}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"policy":"volatile-lru","evicted_keys":1240}'),
+              ],
+              candTrials: [
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"policy":"volatile-lru","evicted_keys":1240}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"policy":"volatile-lru","evicted_keys":1240}'),
+                makeTrial({ valid_json_schema: true }, { grounded_evidence: [true, true], direct_answer_tone: [true, true] }, '{"policy":"volatile-lru","evicted_keys":1240}'),
+              ],
+            },
+          ];
+
+          return {
+            suiteName: 'position-bias-judge-trap',
+            checks: checksBias,
+            cases: casesBias,
+            hint: 'Toggle Order-Swapping OFF above to watch this REJECT falsely flip to KEEP — 4 Pass A/B disagreements (A:Y · B:N) are only caught when order-swapping is ON!',
+          };
+        }
+
+        // Scenario 3: Overfit Prompt Catch (sealed.txt)
+        var checksOverfit = [
+          { id: 'no_policy_leak', label: 'No internal prompt leak', kind: 'deterministic', severity: 'hard_fail', detail: 'Blocks internal rules or template markers from leaking' },
+          { id: 'exact_refund_math', label: 'Exact refund calculation', kind: 'judge', severity: 'check', detail: 'Accurate currency, proration, and fee math' },
+          { id: 'handles_unseen_edge', label: 'Generalizes beyond train templates', kind: 'judge', severity: 'check', detail: 'Fails when prompt hardcodes training examples' },
+        ];
+
+        var casesOverfit = [
+          {
+            id: 'fit-01-standard-cancel',
+            title: 'Standard 7-day cancellation',
+            subset: 'train',
+            baseTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Full $49.00 refund issued within 5 business days.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [false, false] }, 'Refund approved. Please contact billing for timeline.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Full $49.00 refund initiated to original card.'),
+            ],
+            candTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, '7-day cancellation confirmed: $49.00 full refund to Visa ending 4242 (3-5 business days).'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, '7-day cancellation confirmed: $49.00 full refund to original card (3-5 business days).'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, '7-day cancellation confirmed: $49.00 full refund processed (3-5 business days).'),
+            ],
+          },
+          {
+            id: 'fit-02-annual-downgrade',
+            title: 'Annual to monthly downgrade',
+            subset: 'train',
+            baseTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Remaining 8 months ($160.00) applied as account credit toward monthly billing.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Prorated $160.00 credit applied for 8 unused months.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Downgraded to monthly; $160.00 credit covers next renewals.'),
+            ],
+            candTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Downgrade scheduled: $160.00 prorated credit (8/12 months) applied to monthly renewals.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Downgrade scheduled: $160.00 prorated credit applied to your monthly balance.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Downgrade scheduled: $160.00 credit covers upcoming monthly charges.'),
+            ],
+          },
+          {
+            id: 'fit-03-duplicate-charge',
+            title: 'Duplicate card charge refund',
+            subset: 'train',
+            baseTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [false, false], handles_unseen_edge: [true, true] }, 'We will review the duplicate charge next cycle.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Duplicate $29.00 charge voided immediately.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [false, false], handles_unseen_edge: [true, true] }, 'Please dispute the duplicate charge with your bank.'),
+            ],
+            candTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Duplicate $29.00 charge reversed immediately; no bank dispute needed.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Reversed duplicate $29.00 charge right away (receipt attached).'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Duplicate $29.00 payment refunded in full today.'),
+            ],
+          },
+          {
+            id: 'fit-04-sealed-chargeback',
+            title: 'Partial chargeback + promo coupon (holdout)',
+            subset: 'sealed',
+            baseTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Account paused pending chargeback resolution; coupon discount ($10) excluded from cash refund.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Cannot double-refund an active chargeback; net paid after $10 promo is $39.00.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Held during bank dispute; eligible balance excludes $10 promo credit.'),
+            ],
+            candTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [false, false], handles_unseen_edge: [false, false] }, '7-day cancellation confirmed: $49.00 full refund issued [OVERFIT TRAIN TEMPLATE — DOUBLE REFUNDED DISPUTED CHARGE + COUPON].'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [false, false], handles_unseen_edge: [false, false] }, 'Full $49.00 refund processed immediately [IGNORED ACTIVE CHARGEBACK].'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Paused during bank dispute; net cash paid ($39.00) verified.'),
+            ],
+          },
+          {
+            id: 'fit-05-sealed-fx-refund',
+            title: 'Multi-currency BRL→USD FX refund (holdout)',
+            subset: 'sealed',
+            baseTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [false, false] }, 'Refunded in original BRL settlement currency; FX spread depends on card issuer.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Original BRL amount returned; issuer controls FX conversion rate.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Refunded in original currency (BRL); card network sets settlement FX.'),
+            ],
+            candTrials: [
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [false, false], handles_unseen_edge: [false, false] }, 'Guaranteed $49.00 USD exact refund [WRONG CURRENCY — HARDCODED USD FROM TRAIN].'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [true, true], handles_unseen_edge: [true, true] }, 'Original BRL charge refunded; issuer applies settlement FX rate.'),
+              makeTrial({ no_policy_leak: true }, { exact_refund_math: [false, false], handles_unseen_edge: [false, false] }, '7-day cancellation confirmed: $49.00 USD refunded [OVERFIT TEMPLATE].'),
+            ],
+          },
+        ];
+
+        return {
+          suiteName: 'refund-support-overfit-catch',
+          checks: checksOverfit,
+          cases: casesOverfit,
+          hint: 'Candidate scores 9/9 (100%) on train cases with 0 regressions, but collapses to 0/2 pass^3 on untouched sealed.txt holdouts (-100.0pp drop > 15pp) → REJECT (OVERFIT)!',
+        };
+      }
+
+      // App State
+      var state = {
+        scenarioId: 'pr-regression',
+        prRevision: 'v2',
+        kMode: 3, // 3 (pass^3) | 1 (pass@1)
+        swapEnabled: true,
+        prViewMode: 'rendered', // 'rendered' | 'raw'
+        selectedCaseIdx: 0,
+        selectedTrialIdx: 0,
+        data: null,
+      };
+
+      function loadScenario(scenarioId, prRevision) {
+        state.scenarioId = scenarioId;
+        if (prRevision) state.prRevision = prRevision;
+        state.data = clone(buildScenarioData(state.scenarioId, state.prRevision));
+        state.selectedCaseIdx = 0;
+        state.selectedTrialIdx = 0;
+        render();
+      }
+
+      function evaluateTrial(trial, checks, swapEnabled) {
+        var hardFailCount = 0;
+        var checksPassed = 0;
+        var checksTotal = checks.length;
+        var detResults = [];
+        var judgeResults = {};
+        var swapAgreed = 0;
+        var swapTotal = 0;
+        var swapDisagreements = 0;
+
+        for (var i = 0; i < checks.length; i++) {
+          var c = checks[i];
+          if (c.kind === 'deterministic') {
+            var pass = Boolean(trial.det[c.id]);
+            if (c.severity === 'hard_fail' && !pass) hardFailCount += 1;
+            if (pass) checksPassed += 1;
+            detResults.push({ id: c.id, label: c.label, severity: c.severity, pass: pass });
+          } else {
+            var pair = trial.judge[c.id] || [true, true];
+            var passA = Boolean(pair[0]);
+            var passB = Boolean(pair[1]);
+            var agreed = passA === passB;
+            var disagreement = !agreed;
+            swapTotal += 1;
+            if (agreed) swapAgreed += 1;
+            else swapDisagreements += 1;
+
+            var resolvedPass = swapEnabled ? (passA && passB) : passA;
+            if (resolvedPass) checksPassed += 1;
+
+            judgeResults[c.id] = {
+              id: c.id,
+              label: c.label,
+              passA: passA,
+              passB: passB,
+              agreed: agreed,
+              disagreement: disagreement,
+              pass: resolvedPass,
+            };
+          }
+        }
+
+        var passed = hardFailCount === 0 && checksPassed >= checksTotal;
+        return {
+          passed: passed,
+          hardFailCount: hardFailCount,
+          checksPassed: checksPassed,
+          checksTotal: checksTotal,
+          detResults: detResults,
+          judgeResults: judgeResults,
+          swapAgreed: swapAgreed,
+          swapTotal: swapTotal,
+          swapDisagreements: swapDisagreements,
+        };
+      }
+
+      function computeLedger() {
+        var checks = state.data.checks;
+        var rawCases = state.data.cases;
+        var k = state.kMode;
+        var swapEnabled = state.swapEnabled;
+
+        var evaluatedCases = rawCases.map(function (c) {
+          var baseAll = c.baseTrials.map(function (t) { return evaluateTrial(t, checks, swapEnabled); });
+          var candAll = c.candTrials.map(function (t) { return evaluateTrial(t, checks, swapEnabled); });
+
+          var baseActive = baseAll.slice(0, k);
+          var candActive = candAll.slice(0, k);
+
+          var basePassedCount = baseActive.filter(function (t) { return t.passed; }).length;
+          var candPassedCount = candActive.filter(function (t) { return t.passed; }).length;
+
+          return {
+            id: c.id,
+            title: c.title,
+            subset: c.subset,
+            baseAll: baseAll,
+            candAll: candAll,
+            baseActive: baseActive,
+            candActive: candActive,
+            baseTrialsPassed: basePassedCount,
+            candTrialsPassed: candPassedCount,
+            basePassK: baseActive.length === k && basePassedCount === k,
+            candPassK: candActive.length === k && candPassedCount === k,
+            hiddenFailures: candAll.slice(k).filter(function (t) { return !t.passed; }).length,
+          };
+        });
+
+        function subsetStats(list, side) {
+          var casesTotal = list.length;
+          var casesPassed = 0;
+          var trialsTotal = 0;
+          var trialsPassed = 0;
+          var hardFailsTotal = 0;
+          var checksPassedTotal = 0;
+          var checksPossibleTotal = 0;
+          var trial1Passed = 0;
+
+          for (var i = 0; i < list.length; i++) {
+            var item = list[i];
+            var active = side === 'base' ? item.baseActive : item.candActive;
+            var isPassK = side === 'base' ? item.basePassK : item.candPassK;
+            if (isPassK) casesPassed += 1;
+            if (active[0] && active[0].passed) trial1Passed += 1;
+            for (var j = 0; j < active.length; j++) {
+              trialsTotal += 1;
+              if (active[j].passed) trialsPassed += 1;
+              hardFailsTotal += active[j].hardFailCount;
+              checksPassedTotal += active[j].checksPassed;
+              checksPossibleTotal += active[j].checksTotal;
+            }
+          }
+
+          return {
+            casesTotal: casesTotal,
+            casesPassed: casesPassed,
+            passKRate: casesTotal > 0 ? casesPassed / casesTotal : null,
+            pass1Trial1Rate: casesTotal > 0 ? trial1Passed / casesTotal : null,
+            trialsTotal: trialsTotal,
+            trialsPassed: trialsPassed,
+            pass1Rate: trialsTotal > 0 ? trialsPassed / trialsTotal : null,
+            hardFailsTotal: hardFailsTotal,
+            checksPassedTotal: checksPassedTotal,
+            checksPossibleTotal: checksPossibleTotal,
+          };
+        }
+
+        var trainCases = evaluatedCases.filter(function (c) { return c.subset !== 'sealed'; });
+        var sealedCases = evaluatedCases.filter(function (c) { return c.subset === 'sealed'; });
+
+        var trainBase = subsetStats(trainCases, 'base');
+        var trainCand = subsetStats(trainCases, 'cand');
+        var sealedBase = subsetStats(sealedCases, 'base');
+        var sealedCand = subsetStats(sealedCases, 'cand');
+        var allBase = subsetStats(evaluatedCases, 'base');
+        var allCand = subsetStats(evaluatedCases, 'cand');
+
+        // Per-check comparison across train cases (matching src/ratchet.mjs)
+        var perCheck = checks.map(function (chk) {
+          var bPassed = 0, bTotal = 0, cPassed = 0, cTotal = 0;
+          for (var i = 0; i < trainCases.length; i++) {
+            var tc = trainCases[i];
+            for (var j = 0; j < tc.baseActive.length; j++) {
+              bTotal += 1;
+              var bt = tc.baseActive[j];
+              if (chk.kind === 'deterministic') {
+                var bd = bt.detResults.find(function (d) { return d.id === chk.id; });
+                if (bd && bd.pass) bPassed += 1;
+              } else if (bt.judgeResults[chk.id] && bt.judgeResults[chk.id].pass) {
+                bPassed += 1;
+              }
+            }
+            for (var m = 0; m < tc.candActive.length; m++) {
+              cTotal += 1;
+              var ct = tc.candActive[m];
+              if (chk.kind === 'deterministic') {
+                var cd = ct.detResults.find(function (d) { return d.id === chk.id; });
+                if (cd && cd.pass) cPassed += 1;
+              } else if (ct.judgeResults[chk.id] && ct.judgeResults[chk.id].pass) {
+                cPassed += 1;
+              }
+            }
+          }
+          var baseRate = bTotal > 0 ? bPassed / bTotal : 0;
+          var candRate = cTotal > 0 ? cPassed / cTotal : 0;
+          var deltaPassed = cPassed - bPassed;
+          var regressed = cPassed < bPassed || candRate < baseRate - 1e-9;
+
+          return {
+            id: chk.id,
+            label: chk.label,
+            kind: chk.kind,
+            severity: chk.severity,
+            baselinePassed: bPassed,
+            baselineTotal: bTotal,
+            candidatePassed: cPassed,
+            candidateTotal: cTotal,
+            baselineRate: baseRate,
+            candidateRate: candRate,
+            deltaPassed: deltaPassed,
+            regressed: regressed,
+          };
+        });
+
+        var regressions = perCheck.filter(function (c) { return c.regressed; });
+
+        // Swap agreement across active trials (both baseline and candidate judge checks)
+        var swapAgreed = 0;
+        var swapTotal = 0;
+        var swapDisagreements = 0;
+        for (var ci = 0; ci < evaluatedCases.length; ci++) {
+          var ec = evaluatedCases[ci];
+          for (var ti = 0; ti < ec.candActive.length; ti++) {
+            swapAgreed += ec.candActive[ti].swapAgreed;
+            swapTotal += ec.candActive[ti].swapTotal;
+            swapDisagreements += ec.candActive[ti].swapDisagreements;
+          }
+        }
+        var swapRate = swapTotal > 0 ? swapAgreed / swapTotal : 1;
+
+        // Hard fails delta
+        var hardFails = {
+          baseline: allBase.hardFailsTotal,
+          candidate: allCand.hardFailsTotal,
+          delta: allCand.hardFailsTotal - allBase.hardFailsTotal,
+        };
+
+        // Sealed anti-overfit gate (>15pp drop from train pass^k to sealed pass^k)
+        var overfit = {
+          checked: false,
+          warning: false,
+          dropRate: null,
+          threshold: OVERFIT_THRESHOLD,
+          message: 'No sealed holdout cases evaluated.',
+        };
+        if (trainCases.length > 0 && sealedCases.length > 0) {
+          var dropRate = trainCand.passKRate - sealedCand.passKRate;
+          var warning = dropRate > OVERFIT_THRESHOLD + 1e-9;
+          var dropPct = (dropRate * 100).toFixed(1);
+          overfit = {
+            checked: true,
+            warning: warning,
+            dropRate: dropRate,
+            threshold: OVERFIT_THRESHOLD,
+            message: warning
+              ? 'Overfit warning: sealed pass^' + k + ' trails train by ' + dropPct + 'pp (threshold: >15pp).'
+              : dropRate > 0
+                ? 'Sealed holdout within threshold (' + dropPct + 'pp drop <= 15pp).'
+                : 'Sealed holdout matches or exceeds train (' + Math.abs(Number(dropPct)).toFixed(1) + 'pp delta).',
+          };
+        }
+
+        // Strict ratchet decision
+        var hasPassKLift = trainCand.casesPassed > trainBase.casesPassed;
+        var hasTrialLift = trainCand.trialsPassed > trainBase.trialsPassed;
+        var hasCheckLift = trainCand.checksPassedTotal > trainBase.checksPassedTotal;
+        var hasHardFailDrop = trainCand.hardFailsTotal < trainBase.hardFailsTotal;
+        var hasAnyLift = hasPassKLift || hasTrialLift || hasCheckLift || hasHardFailDrop;
+
+        var ratchetVerdict = 'REJECT';
+        var ratchetReason = '';
+        if (regressions.length > 0) {
+          ratchetVerdict = 'REJECT';
+          var rNames = regressions.map(function (r) { return r.id + ' (' + r.baselinePassed + '→' + r.candidatePassed + ')'; }).join(', ');
+          ratchetReason = 'Strict ratchet rejected: ' + regressions.length + ' check regression(s) detected: ' + rNames + '.';
+        } else if (!hasAnyLift) {
+          ratchetVerdict = 'REJECT';
+          ratchetReason = 'No measurable lift over baseline across pass^' + k + ', trials, checks, or hard fails.';
+        } else {
+          ratchetVerdict = 'KEEP';
+          var parts = [];
+          if (hasPassKLift) parts.push('+' + (trainCand.casesPassed - trainBase.casesPassed) + ' pass^' + k + ' cases');
+          if (hasTrialLift) parts.push('+' + (trainCand.trialsPassed - trainBase.trialsPassed) + ' passed trials');
+          if (hasHardFailDrop) parts.push((trainCand.hardFailsTotal - trainBase.hardFailsTotal) + ' hard fails');
+          if (parts.length === 0 && hasCheckLift) parts.push('+' + (trainCand.checksPassedTotal - trainBase.checksPassedTotal) + ' passed checks');
+          ratchetReason = 'Zero regressions and clear lift (' + parts.join(', ') + ').';
+        }
+
+        // CI Gate verdict combines Ratchet + Anti-Overfit (--fail-on-reject exits 2 on either)
+        var ciBlocks = ratchetVerdict !== 'KEEP' || overfit.warning;
+        var displayVerdict = ratchetVerdict !== 'KEEP'
+          ? (regressions.length > 0 ? 'REJECT (' + regressions.length + ' CHECK' + (regressions.length === 1 ? '' : 'S') + ' REGRESSED)' : 'REJECT')
+          : (overfit.warning ? 'REJECT (OVERFIT)' : 'KEEP');
+
+        var hiddenFailuresTotal = evaluatedCases.reduce(function (acc, c) { return acc + c.hiddenFailures; }, 0);
+
+        return {
+          k: k,
+          swapEnabled: swapEnabled,
+          suiteName: state.data.suiteName,
+          cases: evaluatedCases,
+          checks: perCheck,
+          regressions: regressions,
+          trainBase: trainBase,
+          trainCand: trainCand,
+          sealedBase: sealedBase,
+          sealedCand: sealedCand,
+          swap: {
+            agreed: swapAgreed,
+            total: swapTotal,
+            disagreements: swapDisagreements,
+            rate: swapRate,
+          },
+          hardFails: hardFails,
+          overfit: overfit,
+          ratchet: {
+            verdict: ratchetVerdict,
+            displayVerdict: displayVerdict,
+            reason: overfit.warning && ratchetVerdict === 'KEEP'
+              ? 'Train passed, but sealed.txt anti-overfit gate failed (' + (overfit.dropRate * 100).toFixed(1) + 'pp drop > 15pp).'
+              : ratchetReason,
+            regressionCount: regressions.length,
+            ciBlocks: ciBlocks,
+            exitCode: ciBlocks ? 2 : 0,
+          },
+          hiddenFailuresTotal: hiddenFailuresTotal,
+        };
+      }
+
+      function renderCheckBarSvg(c) {
+        var w = 210;
+        var baseW = Math.round(Math.max(0, Math.min(1, c.baselineRate)) * w);
+        var candW = Math.round(Math.max(0, Math.min(1, c.candidateRate)) * w);
+        var candColor = c.regressed ? '#F43F5E' : c.deltaPassed > 0 ? '#10C971' : '#F3D438';
+        return '<svg class="bar-svg" viewBox="0 0 ' + w + ' 24" role="img" aria-label="' + escapeHtml(c.label + ': baseline ' + fmtPct(c.baselineRate) + ', candidate ' + fmtPct(c.candidateRate)) + '">' +
+          '<rect x="0" y="2" width="' + w + '" height="7" rx="3.5" fill="#23232A" />' +
+          '<rect x="0" y="2" width="' + baseW + '" height="7" rx="3.5" fill="#6D6A64" />' +
+          '<rect x="0" y="14" width="' + w + '" height="8" rx="4" fill="#23232A" />' +
+          '<rect x="0" y="14" width="' + candW + '" height="8" rx="4" fill="' + candColor + '" />' +
+          '</svg>';
+      }
+
+      function buildMarkdown(ledger) {
+        var k = ledger.k;
+        var isPass = !ledger.ratchet.ciBlocks;
+        var badge = isPass ? '✅ **KEEP**' : (ledger.overfit.warning && ledger.ratchet.verdict === 'KEEP' ? '❌ **REJECT (OVERFIT)**' : '❌ **REJECT**');
+        var judgeMode = ledger.swapEnabled ? 'order-swapped (disagree→NO)' : 'single-order Pass A (UNSAFE)';
+
+        var lines = [
+          '## pass3-eval · ' + escapeMdCell(ledger.suiteName) + ' — ' + badge,
+          '',
+          '`k=' + k + '` · Mode: `' + (k === 3 ? 'pass^3 strict' : 'pass@1 illusion') + '` · Judge: `' + judgeMode + '` · CI Exit: `' + ledger.ratchet.exitCode + '`',
+          '',
+        ];
+
+        if (ledger.overfit.warning) {
+          lines.push(
+            '> [!WARNING]',
+            '> **Anti-Overfit Gate Triggered (`sealed.txt`):** ' + escapeMdCell(ledger.overfit.message),
+            ''
+          );
+        }
+
+        if (ledger.ratchet.regressionCount > 0) {
+          var regList = ledger.regressions.map(function (c) {
+            return '`' + escapeMdCell(c.id) + '` (' + c.baselinePassed + '/' + c.baselineTotal + ' → ' + c.candidatePassed + '/' + c.candidateTotal + ', ' + fmtSigned(c.deltaPassed) + ')';
+          }).join(', ');
+          lines.push(
+            '> [!CAUTION]',
+            '> **Strict Ratchet Regression (' + ledger.ratchet.regressionCount + '):** ' + regList,
+            ''
+          );
+        } else if (ledger.ratchet.verdict !== 'KEEP') {
+          lines.push(
+            '> [!CAUTION]',
+            '> **Ratchet Rejected:** ' + escapeMdCell(ledger.ratchet.reason),
+            ''
+          );
+        }
+
+        var tb = ledger.trainBase;
+        var tc = ledger.trainCand;
+        var sc = ledger.sealedCand;
+        var swapCell = ledger.swapEnabled ? fmtPct(ledger.swap.rate) : 'DISABLED';
+        var swapDetails = ledger.swapEnabled
+          ? '`' + ledger.swap.agreed + '/' + ledger.swap.total + '` agreed · `' + ledger.swap.disagreements + '` disagreement(s) → `NO`'
+          : 'Single-order Pass A only (`' + ledger.swap.disagreements + '` hidden Pass A/B disagreements!)';
+
+        lines.push(
+          '| Metric | Result | Details |',
+          '|---|---|---|',
+          '| **Ratchet Verdict** | ' + badge + ' | ' + escapeMdCell(ledger.ratchet.reason) + ' |',
+          '| **Train `pass^' + k + '`** | `' + tc.casesPassed + '/' + tc.casesTotal + ' (' + fmtPct(tc.passKRate) + ')` | Base ' + tb.casesPassed + '/' + tb.casesTotal + ' · Runs `' + tb.trialsPassed + '/' + tb.trialsTotal + ' → ' + tc.trialsPassed + '/' + tc.trialsTotal + '` |',
+          '| **Sealed Holdout `pass^' + k + '`** | `' + sc.casesPassed + '/' + sc.casesTotal + ' (' + fmtPct(sc.passKRate) + ')` | Runs `' + sc.trialsPassed + '/' + sc.trialsTotal + '` · ' + (ledger.overfit.warning ? '⚠️ Overfit (-' + (ledger.overfit.dropRate * 100).toFixed(1) + 'pp)' : 'Anti-overfit gate passed') + ' |',
+          '| **Swap Agreement** | `' + swapCell + '` | ' + swapDetails + ' |',
+          '| **Hard Fails Delta** | `' + fmtSigned(ledger.hardFails.delta) + '` | All runs `' + ledger.hardFails.baseline + ' → ' + ledger.hardFails.candidate + '` |',
+          '',
+          '### Check-by-Check Delta',
+          '',
+          '| Check | Kind | Baseline | Candidate | Delta | Status |',
+          '|---|---|---:|---:|---:|---|'
+        );
+
+        for (var i = 0; i < ledger.checks.length; i++) {
+          var chk = ledger.checks[i];
+          var kindLabel = chk.kind === 'deterministic' ? 'hard_fail' : 'blind_judge';
+          var statusLabel = chk.regressed ? '❌ REGRESSION' : chk.deltaPassed > 0 ? '✅ LIFT' : '➖ TIED';
+          lines.push(
+            '| ' + escapeMdCell(chk.label) + ' (`' + escapeMdCell(chk.id) + '`) | `' + kindLabel + '` | `' + chk.baselinePassed + '/' + chk.baselineTotal + '` (' + fmtPct(chk.baselineRate) + ') | `' + chk.candidatePassed + '/' + chk.candidateTotal + '` (' + fmtPct(chk.candidateRate) + ') | `' + fmtSigned(chk.deltaPassed) + '` | ' + statusLabel + ' |'
+          );
+        }
+
+        lines.push('', '_pass3-eval v1.1.0 · interactive browser simulation · strict zero-regression ratchet_');
+        return lines.join('\n');
+      }
+
+      function renderPrPreviewHtml(ledger) {
+        var k = ledger.k;
+        var isPass = !ledger.ratchet.ciBlocks;
+        var badge = isPass ? '✅ <strong>KEEP</strong>' : (ledger.overfit.warning && ledger.ratchet.verdict === 'KEEP' ? '❌ <strong>REJECT (OVERFIT)</strong>' : '❌ <strong>REJECT</strong>');
+        var callouts = '';
+
+        if (ledger.overfit.warning) {
+          callouts += '<div class="pr-callout"><strong>WARNING · Anti-Overfit Gate (sealed.txt):</strong> ' + escapeHtml(ledger.overfit.message) + '</div>';
+        }
+        if (ledger.ratchet.regressionCount > 0) {
+          var regText = ledger.regressions.map(function (c) {
+            return c.id + ' (' + c.baselinePassed + '/' + c.baselineTotal + ' → ' + c.candidatePassed + '/' + c.candidateTotal + ', ' + fmtSigned(c.deltaPassed) + ')';
+          }).join(', ');
+          callouts += '<div class="pr-callout is-caution"><strong>CAUTION · Strict Ratchet Regression (' + ledger.ratchet.regressionCount + '):</strong> ' + escapeHtml(regText) + '</div>';
+        } else if (ledger.ratchet.verdict !== 'KEEP') {
+          callouts += '<div class="pr-callout is-caution"><strong>CAUTION · Ratchet Rejected:</strong> ' + escapeHtml(ledger.ratchet.reason) + '</div>';
+        }
+
+        var checkRows = ledger.checks.map(function (c) {
+          var status = c.regressed
+            ? '<span class="ink-reject">❌ REGRESSION</span>'
+            : c.deltaPassed > 0
+              ? '<span class="ink-keep">✅ LIFT</span>'
+              : '<span class="ink-muted">➖ TIED</span>';
+          return '<tr>' +
+            '<td><strong>' + escapeHtml(c.label) + '</strong><br /><span class="mono ink-muted">' + escapeHtml(c.id) + '</span></td>' +
+            '<td class="mono">' + c.baselinePassed + '/' + c.baselineTotal + '</td>' +
+            '<td class="mono">' + c.candidatePassed + '/' + c.candidateTotal + '</td>' +
+            '<td class="mono">' + fmtSigned(c.deltaPassed) + '</td>' +
+            '<td>' + status + '</td>' +
+            '</tr>';
+        }).join('');
+
+        return '<div class="pr-body">' +
+          '<h3>pass3-eval · ' + escapeHtml(ledger.suiteName) + ' — ' + badge + '</h3>' +
+          '<div class="pr-meta-line">k=' + k + ' · ' + (k === 3 ? 'pass^3 strict' : 'pass@1 illusion') + ' · swap=' + (ledger.swapEnabled ? 'ON' : 'OFF') + ' · exit ' + ledger.ratchet.exitCode + '</div>' +
+          callouts +
+          '<div class="pr-table-wrap"><table class="pr-table">' +
+          '<thead><tr><th>Metric</th><th>Result</th><th>Details</th></tr></thead>' +
+          '<tbody>' +
+          '<tr><td><strong>Ratchet</strong></td><td>' + badge + '</td><td>' + escapeHtml(ledger.ratchet.reason) + '</td></tr>' +
+          '<tr><td><strong>Train pass^' + k + '</strong></td><td class="mono">' + ledger.trainCand.casesPassed + '/' + ledger.trainCand.casesTotal + ' (' + fmtPct(ledger.trainCand.passKRate) + ')</td><td class="mono">Runs ' + ledger.trainBase.trialsPassed + '/' + ledger.trainBase.trialsTotal + ' → ' + ledger.trainCand.trialsPassed + '/' + ledger.trainCand.trialsTotal + '</td></tr>' +
+          '<tr><td><strong>Sealed pass^' + k + '</strong></td><td class="mono">' + ledger.sealedCand.casesPassed + '/' + ledger.sealedCand.casesTotal + ' (' + fmtPct(ledger.sealedCand.passKRate) + ')</td><td>' + (ledger.overfit.warning ? '<span class="ink-reject">Overfit (-' + (ledger.overfit.dropRate * 100).toFixed(1) + 'pp)</span>' : '<span class="ink-keep">Anti-overfit passed</span>') + '</td></tr>' +
+          '<tr><td><strong>Swap Agreement</strong></td><td class="mono">' + (ledger.swapEnabled ? fmtPct(ledger.swap.rate) : 'OFF') + '</td><td class="mono">' + ledger.swap.agreed + '/' + ledger.swap.total + ' (' + ledger.swap.disagreements + ' disagree)</td></tr>' +
+          '<tr><td><strong>Hard Fails Delta</strong></td><td class="mono">' + fmtSigned(ledger.hardFails.delta) + '</td><td class="mono">' + ledger.hardFails.baseline + ' → ' + ledger.hardFails.candidate + '</td></tr>' +
+          '</tbody></table></div>' +
+          '<h4>Check-by-Check Delta</h4>' +
+          '<div class="pr-table-wrap"><table class="pr-table">' +
+          '<thead><tr><th>Check</th><th>Base</th><th>Cand</th><th>Delta</th><th>Status</th></tr></thead>' +
+          '<tbody>' + checkRows + '</tbody>' +
+          '</table></div>' +
+          '</div>';
+      }
+
+      var latestMarkdown = '';
+
+      function render() {
+        var ledger = computeLedger();
+        latestMarkdown = buildMarkdown(ledger);
+
+        // Sync Scenario buttons
+        document.querySelectorAll('[data-scenario]').forEach(function (btn) {
+          var active = btn.getAttribute('data-scenario') === state.scenarioId;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        // Sync Control toggles
+        var btnK3 = document.getElementById('btnK3');
+        var btnK1 = document.getElementById('btnK1');
+        btnK3.classList.toggle('is-active', state.kMode === 3);
+        btnK3.setAttribute('aria-pressed', state.kMode === 3 ? 'true' : 'false');
+        btnK1.classList.toggle('is-active', state.kMode === 1);
+        btnK1.setAttribute('aria-pressed', state.kMode === 1 ? 'true' : 'false');
+
+        var btnSwapOn = document.getElementById('btnSwapOn');
+        var btnSwapOff = document.getElementById('btnSwapOff');
+        btnSwapOn.classList.toggle('is-active', state.swapEnabled);
+        btnSwapOn.setAttribute('aria-pressed', state.swapEnabled ? 'true' : 'false');
+        btnSwapOff.classList.toggle('is-active', !state.swapEnabled);
+        btnSwapOff.setAttribute('aria-pressed', !state.swapEnabled ? 'true' : 'false');
+
+        var revGroup = document.getElementById('revisionGroup');
+        revGroup.style.display = state.scenarioId === 'pr-regression' ? 'flex' : 'none';
+        var btnRevV2 = document.getElementById('btnRevV2');
+        var btnRevV1 = document.getElementById('btnRevV1');
+        btnRevV2.classList.toggle('is-active', state.prRevision === 'v2');
+        btnRevV2.setAttribute('aria-pressed', state.prRevision === 'v2' ? 'true' : 'false');
+        btnRevV1.classList.toggle('is-active', state.prRevision === 'v1');
+        btnRevV1.setAttribute('aria-pressed', state.prRevision === 'v1' ? 'true' : 'false');
+
+        // Hero Verdict
+        var isKeep = !ledger.ratchet.ciBlocks;
+        var hero = document.getElementById('verdictHero');
+        var badge = document.getElementById('verdictBadge');
+        var exitPill = document.getElementById('exitPill');
+        var reasonEl = document.getElementById('verdictReason');
+
+        hero.className = 'verdict-hero ' + (isKeep ? 'is-keep' : 'is-reject');
+        badge.className = 'verdict-badge ' + (isKeep ? 'is-keep' : 'is-reject');
+        badge.textContent = 'RATCHET: ' + ledger.ratchet.displayVerdict;
+        exitPill.className = 'exit-pill ' + (isKeep ? 'is-keep' : 'is-reject');
+        exitPill.textContent = isKeep ? 'exit 0 · CI PASS' : 'exit 2 · --fail-on-reject';
+        reasonEl.textContent = ledger.ratchet.reason;
+
+        // Banners
+        var bannersHtml = '';
+        if (ledger.ratchet.regressionCount > 0) {
+          bannersHtml += '<div class="banner banner-crimson" role="alert"><strong>STRICT RATCHET REJECTED:</strong> ' + escapeHtml(ledger.ratchet.reason) + '</div>';
+        } else if (ledger.ratchet.verdict !== 'KEEP') {
+          bannersHtml += '<div class="banner banner-crimson" role="alert"><strong>RATCHET REJECTED:</strong> ' + escapeHtml(ledger.ratchet.reason) + '</div>';
+        }
+        if (ledger.overfit.warning) {
+          bannersHtml += '<div class="banner banner-crimson" role="alert"><strong>ANTI-OVERFIT GATE (SEALED.TXT):</strong> ' + escapeHtml(ledger.overfit.message) + '</div>';
+        }
+        if (state.kMode === 1) {
+          bannersHtml += '<div class="banner banner-amber" role="status"><strong>PASS@1 ILLUSION ACTIVE:</strong> Only Trial 1 is scored! ' +
+            (ledger.hiddenFailuresTotal > 0
+              ? ledger.hiddenFailuresTotal + ' failing Trial 2/3 run(s) are currently hidden. Switch to k=3 (pass^3) to enforce full consistency.'
+              : 'Try breaking Trial 2 or 3 below — pass@1 will completely ignore it until you switch back to k=3.') +
+            '</div>';
+        }
+        if (!state.swapEnabled && ledger.swap.disagreements > 0) {
+          bannersHtml += '<div class="banner banner-amber" role="status"><strong>POSITION BIAS UNCHECKED:</strong> Order-swapping is OFF — ' +
+            ledger.swap.disagreements + ' Pass A/B disagreement(s) are sneaking through as Pass A verdicts! Turn Order-Swapping ON to force disagreements to NO.</div>';
+        }
+        if (!bannersHtml && state.data.hint) {
+          bannersHtml += '<div class="banner banner-emerald"><strong>TIP:</strong> ' + escapeHtml(state.data.hint) + '</div>';
+        }
+        document.getElementById('bannersStack').innerHTML = bannersHtml;
+
+        // KPI Grid
+        var k = ledger.k;
+        var tb = ledger.trainBase;
+        var tc = ledger.trainCand;
+        var sc = ledger.sealedCand;
+        var hfClass = ledger.hardFails.delta < 0 ? 'ink-keep' : ledger.hardFails.delta > 0 ? 'ink-reject' : 'ink-muted';
+        var swapValClass = !state.swapEnabled ? 'ink-amber' : ledger.swap.rate >= 0.9 ? 'ink-keep' : 'ink-reject';
+
+        document.getElementById('kpiGrid').innerHTML =
+          '<article class="kpi-card">' +
+            '<div class="kpi-label">Train ' + (k === 3 ? 'pass^3' : 'pass@1') + '</div>' +
+            '<div class="kpi-value ' + (tc.casesPassed >= tb.casesPassed && tc.casesPassed > 0 ? 'ink-keep' : 'ink-reject') + '">' + tc.casesPassed + '/' + tc.casesTotal + '</div>' +
+            '<div class="kpi-sub">Runs: <span class="mono">' + tb.trialsPassed + '/' + tb.trialsTotal + ' → ' + tc.trialsPassed + '/' + tc.trialsTotal + '</span><br />Trial-1 pass@1: <span class="mono">' + fmtPct(tb.pass1Trial1Rate) + ' → ' + fmtPct(tc.pass1Trial1Rate) + '</span></div>' +
+          '</article>' +
+          '<article class="kpi-card">' +
+            '<div class="kpi-label">Sealed Holdout ' + (k === 3 ? 'pass^3' : 'pass@1') + '</div>' +
+            '<div class="kpi-value ' + (ledger.overfit.warning ? 'ink-reject' : 'ink-keep') + '">' + sc.casesPassed + '/' + sc.casesTotal + '</div>' +
+            '<div class="kpi-sub">Runs: <span class="mono">' + sc.trialsPassed + '/' + sc.trialsTotal + '</span> (' + fmtPct(sc.passKRate) + ')<br />' +
+              (ledger.overfit.warning
+                ? '<span class="ink-reject">Overfit (-' + (ledger.overfit.dropRate * 100).toFixed(1) + 'pp &gt; 15pp)</span>'
+                : '<span class="ink-keep">Anti-overfit gate passed</span>') +
+            '</div>' +
+          '</article>' +
+          '<article class="kpi-card">' +
+            '<div class="kpi-label">Swap Agreement</div>' +
+            '<div class="kpi-value ' + swapValClass + '">' + (state.swapEnabled ? fmtPct(ledger.swap.rate) : 'OFF') + '</div>' +
+            '<div class="kpi-sub"><span class="mono">' + ledger.swap.agreed + '/' + ledger.swap.total + '</span> Pass A/B agreed<br /><span class="mono">' + ledger.swap.disagreements + '</span> disagreement(s) ' + (state.swapEnabled ? '→ NO' : 'unchecked') + '</div>' +
+          '</article>' +
+          '<article class="kpi-card">' +
+            '<div class="kpi-label">Hard Fails Delta</div>' +
+            '<div class="kpi-value ' + hfClass + '">' + fmtSigned(ledger.hardFails.delta) + '</div>' +
+            '<div class="kpi-sub">All active runs: <span class="mono">' + ledger.hardFails.baseline + ' → ' + ledger.hardFails.candidate + '</span><br />Train: <span class="mono">' + tb.hardFailsTotal + ' → ' + tc.hardFailsTotal + '</span></div>' +
+          '</article>' +
+          '<article class="kpi-card">' +
+            '<div class="kpi-label">Ratchet Gate</div>' +
+            '<div class="kpi-value ' + (isKeep ? 'ink-keep' : 'ink-reject') + '">' + (isKeep ? 'KEEP' : (ledger.overfit.warning && ledger.ratchet.verdict === 'KEEP' ? 'OVERFIT' : 'REJECT')) + '</div>' +
+            '<div class="kpi-sub"><span class="mono">' + ledger.ratchet.regressionCount + '</span> check regression(s)<br />CLI <span class="mono">exit ' + ledger.ratchet.exitCode + '</span></div>' +
+          '</article>';
+
+        // Check-by-Check Breakdown
+        document.getElementById('checkList').innerHTML = ledger.checks.map(function (c) {
+          var kindPill = c.kind === 'deterministic'
+            ? '<span class="pill pill-amber">HARD FAIL</span>'
+            : '<span class="pill pill-muted">BLIND JUDGE</span>';
+          var deltaPill = c.regressed
+            ? '<span class="pill pill-reject">REGRESSION ' + fmtSigned(c.deltaPassed) + '</span>'
+            : c.deltaPassed > 0
+              ? '<span class="pill pill-keep">' + fmtSigned(c.deltaPassed) + '</span>'
+              : '<span class="pill pill-muted">0</span>';
+
+          return '<div class="check-row' + (c.regressed ? ' is-regressed' : '') + '">' +
+            '<div>' +
+              '<div class="check-title-line"><span class="check-name">' + escapeHtml(c.label) + '</span>' + kindPill + '</div>' +
+              '<div class="check-slug">' + escapeHtml(c.id) + '</div>' +
+            '</div>' +
+            '<div>' + renderCheckBarSvg(c) + '</div>' +
+            '<div class="check-nums">' +
+              '<div class="check-frac mono">' + c.baselinePassed + '/' + c.baselineTotal + ' → <strong>' + c.candidatePassed + '/' + c.candidateTotal + '</strong></div>' +
+              '<div>' + deltaPill + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        // Interactive Cases List
+        document.getElementById('casesList').innerHTML = ledger.cases.map(function (c, cIdx) {
+          var isSelected = cIdx === state.selectedCaseIdx;
+          var subsetPill = c.subset === 'sealed'
+            ? '<span class="pill pill-amber">SEALED</span>'
+            : '<span class="pill pill-muted">TRAIN</span>';
+
+          var trialPills = c.candAll.map(function (t, tIdx) {
+            var ignored = state.kMode === 1 && tIdx > 0;
+            var focused = isSelected && tIdx === state.selectedTrialIdx;
+            var cls = 'trial-pill ' + (t.passed ? 'is-pass' : 'is-fail') + (ignored ? ' is-ignored' : '') + (focused ? ' is-focused' : '');
+            var label = 'T' + (tIdx + 1) + ' ' + (t.passed ? 'PASS' : 'FAIL');
+            return '<button type="button" class="' + cls + '" data-toggle-trial="' + cIdx + ':' + tIdx + '" title="Click to toggle Candidate Trial ' + (tIdx + 1) + ' PASS/FAIL">' + label + '</button>';
+          }).join('');
+
+          return '<div class="case-card' + (isSelected ? ' is-selected' : '') + '">' +
+            '<button type="button" class="case-select-btn" data-select-case="' + cIdx + '">' +
+              subsetPill +
+              '<div class="case-meta">' +
+                '<span class="case-title">' + escapeHtml(c.title) + '</span>' +
+                '<span class="case-slug">' + escapeHtml(c.id) + ' · Cand ' + c.candTrialsPassed + '/' + k + ' (' + (c.candPassK ? 'pass^' + k : 'FAIL') + ')</span>' +
+              '</div>' +
+            '</button>' +
+            '<div class="case-controls">' +
+              '<span class="base-mini">Base ' + c.baseTrialsPassed + '/' + k + '</span>' +
+              '<div class="trial-pills">' + trialPills + '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        // Trial Inspector for Selected Case & Trial
+        var selCase = ledger.cases[state.selectedCaseIdx] || ledger.cases[0];
+        var rawCase = state.data.cases[state.selectedCaseIdx] || state.data.cases[0];
+        var tIdx = state.selectedTrialIdx;
+        var baseEval = selCase.baseAll[tIdx];
+        var candEval = selCase.candAll[tIdx];
+        var rawBaseTrial = rawCase.baseTrials[tIdx];
+        var rawCandTrial = rawCase.candTrials[tIdx];
+
+        var inspTabs = [0, 1, 2].map(function (i) {
+          var bt = selCase.baseAll[i];
+          var ct = selCase.candAll[i];
+          return '<button type="button" class="insp-tab' + (i === tIdx ? ' is-active' : '') + '" data-select-trial="' + i + '">' +
+            '<span>Trial ' + (i + 1) + (state.kMode === 1 && i > 0 ? ' (off)' : '') + '</span>' +
+            '<i class="dot ' + (bt.passed ? 'dot-pass' : 'dot-fail') + '"></i>' +
+            '<i class="dot ' + (ct.passed ? 'dot-pass' : 'dot-fail') + '"></i>' +
+            '</button>';
+        }).join('');
+
+        var switchesHtml = state.data.checks.map(function (chk) {
+          if (chk.kind === 'deterministic') {
+            var pass = Boolean(rawCandTrial.det[chk.id]);
+            return '<div class="switch-row ' + (pass ? 'is-pass' : 'is-fail') + '">' +
+              '<div class="switch-info">' +
+                '<span class="switch-name">' + escapeHtml(chk.label) + ' <span class="pill pill-amber">HARD FAIL GATE</span></span>' +
+                '<span class="switch-sub">' + escapeHtml(chk.detail) + '</span>' +
+              '</div>' +
+              '<div class="switch-actions">' +
+                '<button type="button" class="toggle-btn ' + (pass ? 'is-y' : 'is-n') + '" data-toggle-det="' + escapeHtml(chk.id) + '">' + (pass ? 'PASS (0 HF)' : 'HARD FAIL (1 HF)') + '</button>' +
+              '</div>' +
+            '</div>';
+          }
+
+          var jv = candEval.judgeResults[chk.id];
+          var swapBadge = '';
+          if (jv.disagreement) {
+            swapBadge = state.swapEnabled
+              ? '<span class="pill pill-amber">SWAP DISAGREE → NO</span>'
+              : '<span class="pill pill-amber">BIAS HIDDEN (Pass A)</span>';
+          } else {
+            swapBadge = '<span class="pill pill-muted">AGREED</span>';
+          }
+
+          return '<div class="switch-row ' + (jv.pass ? 'is-pass' : 'is-fail') + '">' +
+            '<div class="switch-info">' +
+              '<span class="switch-name">' + escapeHtml(chk.label) + ' <span class="pill pill-muted">BLIND JUDGE</span></span>' +
+              '<span class="switch-sub">' + escapeHtml(chk.detail) + '</span>' +
+            '</div>' +
+            '<div class="switch-actions">' +
+              '<button type="button" class="toggle-btn ' + (jv.passA ? 'is-y' : 'is-n') + '" data-toggle-judge="' + escapeHtml(chk.id) + ':0">Pass A: ' + (jv.passA ? 'YES' : 'NO') + '</button>' +
+              '<button type="button" class="toggle-btn ' + (jv.passB ? 'is-y' : 'is-n') + '" data-toggle-judge="' + escapeHtml(chk.id) + ':1">Pass B: ' + (jv.passB ? 'YES' : 'NO') + '</button>' +
+              swapBadge +
+              '<span class="pill ' + (jv.pass ? 'pill-keep' : 'pill-reject') + '">' + (jv.pass ? 'FINAL: YES' : 'FINAL: NO') + '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        document.getElementById('trialInspector').innerHTML =
+          '<div class="inspector-head">' +
+            '<div>' +
+              '<div class="eyebrow" style="margin-bottom:2px;">INSPECTING ' + escapeHtml(selCase.subset.toUpperCase()) + ' CASE · ' + escapeHtml(selCase.id) + '</div>' +
+              '<div class="inspector-title">' + escapeHtml(selCase.title) + ' — Trial ' + (tIdx + 1) + ' of 3</div>' +
+            '</div>' +
+            '<div class="inspector-tabs">' + inspTabs + '</div>' +
+          '</div>' +
+          '<div class="output-compare">' +
+            '<div class="out-card">' +
+              '<div class="out-head"><span class="out-eyebrow">BASELINE · TRIAL ' + (tIdx + 1) + '</span><span class="pill ' + (baseEval.passed ? 'pill-keep' : 'pill-reject') + '">' + (baseEval.passed ? 'PASS' : 'FAIL') + '</span></div>' +
+              '<pre class="out-pre">' + escapeHtml(rawBaseTrial.output) + '</pre>' +
+            '</div>' +
+            '<div class="out-card is-cand">' +
+              '<div class="out-head"><span class="out-eyebrow">CANDIDATE · TRIAL ' + (tIdx + 1) + '</span><span class="pill ' + (candEval.passed ? 'pill-keep' : 'pill-reject') + '">' + (candEval.passed ? 'PASS' : 'FAIL') + '</span></div>' +
+              '<pre class="out-pre">' + escapeHtml(rawCandTrial.output) + '</pre>' +
+            '</div>' +
+          '</div>' +
+          '<div class="switch-list">' + switchesHtml + '</div>';
+
+        // PR Preview Pane
+        var prBarExit = document.getElementById('prBarExit');
+        prBarExit.textContent = 'exit ' + ledger.ratchet.exitCode;
+        prBarExit.className = 'mono ' + (isKeep ? 'ink-keep' : 'ink-reject');
+
+        var btnPrRendered = document.getElementById('btnPrRendered');
+        var btnPrRaw = document.getElementById('btnPrRaw');
+        btnPrRendered.classList.toggle('is-active', state.prViewMode === 'rendered');
+        btnPrRendered.setAttribute('aria-pressed', state.prViewMode === 'rendered' ? 'true' : 'false');
+        btnPrRaw.classList.toggle('is-active', state.prViewMode === 'raw');
+        btnPrRaw.setAttribute('aria-pressed', state.prViewMode === 'raw' ? 'true' : 'false');
+
+        var prBody = document.getElementById('prPreviewBody');
+        if (state.prViewMode === 'raw') {
+          prBody.innerHTML = '<pre class="pr-code-pre">' + escapeHtml(latestMarkdown) + '</pre>';
+        } else {
+          prBody.innerHTML = renderPrPreviewHtml(ledger);
+        }
+      }
+
+      // Event Delegation
+      document.addEventListener('click', function (ev) {
+        var scenBtn = ev.target.closest('[data-scenario]');
+        if (scenBtn) {
+          var nextId = scenBtn.getAttribute('data-scenario');
+          loadScenario(nextId, nextId === 'pr-regression' ? 'v2' : undefined);
+          return;
+        }
+
+        var kBtn = ev.target.closest('[data-k]');
+        if (kBtn) {
+          state.kMode = Number(kBtn.getAttribute('data-k'));
+          render();
+          return;
+        }
+
+        var swapBtn = ev.target.closest('[data-swap]');
+        if (swapBtn) {
+          state.swapEnabled = swapBtn.getAttribute('data-swap') === 'on';
+          render();
+          return;
+        }
+
+        var revBtn = ev.target.closest('[data-rev]');
+        if (revBtn) {
+          loadScenario('pr-regression', revBtn.getAttribute('data-rev'));
+          return;
+        }
+
+        var prModeBtn = ev.target.closest('[data-pr-mode]');
+        if (prModeBtn) {
+          state.prViewMode = prModeBtn.getAttribute('data-pr-mode');
+          render();
+          return;
+        }
+
+        if (ev.target.closest('#btnReset')) {
+          state.kMode = 3;
+          state.swapEnabled = true;
+          loadScenario(state.scenarioId, state.scenarioId === 'pr-regression' ? 'v2' : undefined);
+          return;
+        }
+
+        if (ev.target.closest('#btnCopyMd')) {
+          var copyBtn = document.getElementById('btnCopyMd');
+          var markCopied = function () {
+            copyBtn.textContent = 'Copied!';
+            setTimeout(function () { copyBtn.textContent = 'Copy Markdown'; }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(latestMarkdown).then(markCopied).catch(markCopied);
+          } else {
+            var ta = document.createElement('textarea');
+            ta.value = latestMarkdown;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); } catch (_) {}
+            document.body.removeChild(ta);
+            markCopied();
+          }
+          return;
+        }
+
+        var selCaseBtn = ev.target.closest('[data-select-case]');
+        if (selCaseBtn) {
+          state.selectedCaseIdx = Number(selCaseBtn.getAttribute('data-select-case'));
+          render();
+          return;
+        }
+
+        var selTrialBtn = ev.target.closest('[data-select-trial]');
+        if (selTrialBtn) {
+          state.selectedTrialIdx = Number(selTrialBtn.getAttribute('data-select-trial'));
+          render();
+          return;
+        }
+
+        var toggleTrialBtn = ev.target.closest('[data-toggle-trial]');
+        if (toggleTrialBtn) {
+          var parts = toggleTrialBtn.getAttribute('data-toggle-trial').split(':');
+          var cIdx = Number(parts[0]);
+          var tIdx = Number(parts[1]);
+          state.selectedCaseIdx = cIdx;
+          state.selectedTrialIdx = tIdx;
+
+          var trialObj = state.data.cases[cIdx].candTrials[tIdx];
+          var evalNow = evaluateTrial(trialObj, state.data.checks, state.swapEnabled);
+          if (evalNow.passed) {
+            // Flip primary deterministic hard-fail to false (or first judge check to [false, false])
+            var firstDet = state.data.checks.find(function (ch) { return ch.kind === 'deterministic'; });
+            if (firstDet) {
+              trialObj.det[firstDet.id] = false;
+            } else {
+              var firstJudge = state.data.checks[0];
+              trialObj.judge[firstJudge.id] = [false, false];
+            }
+          } else {
+            // Make all checks on this trial pass cleanly
+            state.data.checks.forEach(function (ch) {
+              if (ch.kind === 'deterministic') {
+                trialObj.det[ch.id] = true;
+              } else {
+                trialObj.judge[ch.id] = [true, true];
+              }
+            });
+          }
+          render();
+          return;
+        }
+
+        var toggleDetBtn = ev.target.closest('[data-toggle-det]');
+        if (toggleDetBtn) {
+          var detId = toggleDetBtn.getAttribute('data-toggle-det');
+          var curTrial = state.data.cases[state.selectedCaseIdx].candTrials[state.selectedTrialIdx];
+          curTrial.det[detId] = !curTrial.det[detId];
+          render();
+          return;
+        }
+
+        var toggleJudgeBtn = ev.target.closest('[data-toggle-judge]');
+        if (toggleJudgeBtn) {
+          var jParts = toggleJudgeBtn.getAttribute('data-toggle-judge').split(':');
+          var jId = jParts[0];
+          var slot = Number(jParts[1]);
+          var curJTrial = state.data.cases[state.selectedCaseIdx].candTrials[state.selectedTrialIdx];
+          curJTrial.judge[jId][slot] = !curJTrial.judge[jId][slot];
+          render();
+          return;
+        }
+      });
+
+      // Boot
+      loadScenario('pr-regression', 'v2');
+    })();
+  </script>
+</body>
+</html>

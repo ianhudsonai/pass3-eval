@@ -17,11 +17,26 @@ Requires **Node.js 22+**. Zero external runtime dependencies.
 
 ```bash
 npx pass3-eval init my-eval
-cd my-eval && npx pass3-eval run --dry-run
+cd my-eval && npx pass3-eval run --dry-run --fail-on-reject
 npx pass3-eval report runs/<timestamp>/results.json --out report.html
+npx pass3-eval report runs/<timestamp>/results.json --format markdown --out summary.md
 ```
 
 Open `report.html` directly in any browser — it is a single self-contained offline file with zero external CDNs.
+
+### Interactive Zero-Backend Browser Playground (`examples/playground/index.html`)
+
+Want to see `pass^3`, order-swapped judging, strict zero-regression ratchets, and `sealed.txt` anti-overfit gates react in real time before installing anything? Open [`examples/playground/index.html`](examples/playground/index.html) directly in any browser (zero external CDNs, works 100% offline or hosted on GitHub Pages):
+
+```bash
+# Option 1: open the self-contained HTML file directly in your browser
+open examples/playground/index.html
+
+# Option 2: serve locally on 127.0.0.1:4173 (zero dependencies)
+npm run playground
+```
+
+Switch between 3 real scenarios (**Live `pr` Skill Regression Catch**, **Position-Bias Judge Trap**, and **Overfit Prompt Catch via `sealed.txt`**), toggle `k=1 (pass@1)` vs `k=3 (pass^3)` or **Order-Swapping ON/OFF**, click individual trial/judge/hard-fail switches, and watch the live GitHub PR Markdown summary update instantaneously.
 
 ---
 
@@ -45,12 +60,44 @@ Full 12-case production runs (`9 train + 3 sealed`, `k=3` trials per case = `27`
 |---|---|---|---|---|---|
 | `linkedin-writer` *(9 train + 3 sealed, k=3)* | `0/27 → 27/27` (`9/9` pass^3) | `9/9` (`3/3` pass^3) | `135/135` *(plain baseline 86/135)* | `100.0%` *(0/135 disagreements)* | **KEEP** *(rejected regressive r2, kept r3)* |
 | `cold-dm-contract` *(9 train + 3 sealed, k=3)* | `7/27 → 27/27` (`9/9` pass^3) | `9/9` (`3/3` pass^3 · `45/45`) | `130/135` *(27/27 pass >=4/5, 0 hard fails)* | `98.5%` *(2/135 disagreements → NO)* | **KEEP** *(rejected regressive v2 & v3, kept v1)* |
+| `content-roteiro` *(9 train + 3 sealed, k=3)* | `0/27 → 27/27` (`9/9` strict pass^3) | `9/9` (`3/3` pass^3 · `45/45`) | `135/135` *(plain baseline 119/135, 0 hard fails)* | `100.0%` *(0/135 disagreements)* | **KEEP** *(rejected regressive r2, kept r3)* |
+| `content-carrossel` *(9 train + 3 sealed, k=3)* | `0/27 → 27/27` (`9/9` std / `8/9` strict) | `9/9` (`3/3` pass^3 · `45/45`) | `134/135` *(plain baseline 71/135, 0 hard fails)* | `99.3%` *(1/135 disagreement → NO)* | **KEEP** *(rejected regressive r3, kept r2)* |
 
 Generate the standalone dark HTML showcase report locally (includes both the full 12-case production summary table above and the compact 4-case interactive diff drawer fixture):
 
 ```bash
 npm run demo:report
 ```
+
+### Second Runnable Showcase: Brazilian TACO Nutrition Tool-Calling (`examples/taco-br-mcp-eval/`)
+
+Run a complete structured-output & tool-calling evaluation with zero API keys — including a real Node deterministic `script` gate (`scripts/check-macro-math.mjs`) enforcing Atwater macro consistency (`4P + 4C + 9F`), raw vs cooked disambiguation, zero-result honesty (`status: "not_found"`, `item: null`), and 2 sealed holdout queries:
+
+```bash
+node ./bin/pass3-eval.mjs run --config ./examples/taco-br-mcp-eval/pass3.config.json --dry-run --fail-on-reject
+node ./bin/pass3-eval.mjs report ./examples/taco-br-mcp-eval/runs/<timestamp>/results.json --format markdown
+```
+
+---
+
+## Honest Comparison: `pass3-eval` vs. Alternatives
+
+No single eval tool fits every team. Here is a neutral breakdown of where `pass3-eval` is designed to win and where heavier suites are the better choice:
+
+| Capability | `pass3-eval` | `promptfoo` | `OpenAI Evals` | Ad-hoc `pytest` scripts |
+|---|---|---|---|---|
+| **Runtime dependencies** | **0** (pure Node 22+ ESM) | Large Node dependency tree + SQLite | Python ecosystem + SDKs | Python + custom harness code |
+| **Native `pass^k` (`3/3`) consistency gating** | **Built-in** (`0` hard fails on every trial) | Possible via repeat config / custom assertions | Configurable per eval | Manual boilerplate |
+| **Order-swapped blind judging (`disagree → NO`)** | **Built-in default** with logged swap agreement % | Manual custom grader setup | Manual custom grader setup | Manual boilerplate |
+| **Strict zero-regression per-check ratchet** | **Built-in** (`KEEP` / `REJECT`, exit code `2` in CI) | Threshold-based pass/fail | Metric reporting (custom gating) | Manual boilerplate |
+| **`sealed.txt` anti-overfit holdout gate** | **Built-in** (`>15%` train-vs-sealed warning) | Manual dataset split | Manual dataset split | Manual dataset split |
+| **Reports & CI output** | **Single-file zero-CDN Dark HTML + GitHub Markdown (`--format markdown`)** | Local web UI + CLI tables + JSON | Logs / dashboard | JUnit XML / custom reports |
+| **Red-teaming & security probe plugins** | Not included | **Strong built-in red-team library** | Limited | DIY / third-party libraries |
+| **Persistent web UI DB & team dashboards** | Not included (git-friendly JSON ledgers) | **Built-in web UI & team sharing** | **Hosted / API-backed runs** | External (CI artifacts / Allure) |
+| **Multi-turn / enterprise matrix workflows** | Single-turn prompt & tool-output focused | **Rich multi-provider matrices & plugins** | **Broad benchmark & model suites** | **Full Python/pandas/numpy flexibility** |
+
+**Pick `pass3-eval`** when you want a fast, zero-dependency, git-friendly CI gate that enforces `pass^3` reliability, eliminates judge position bias, blocks silent single-check regressions, and flags holdout overfitting.
+**Pick `promptfoo`, `OpenAI Evals`, or `pytest`** when you need automated red-teaming plugins, a persistent multi-user web dashboard, multi-turn conversation simulators, or heavy Python data-science fixtures.
 
 ---
 
@@ -94,19 +141,50 @@ pass3-eval run \
 | `--adapter <name>` | from config | `mock`, `command`, `openai-compat`, or `gemini` |
 | `--judge-adapter <name>` | same as adapter | Independent adapter for order-swapped judging |
 | `--dry-run` | `false` | Fast zero-API-key deterministic run |
+| `--fail-on-reject` | `false` | Exit with code `2` when ratchet is `REJECT` or sealed anti-overfit gate fails |
 | `--out <path>` | `runs/<ts>/results.json` | Explicit ledger output file |
 | `--json` | `false` | Print machine-readable summary JSON to stdout |
 
 ### `pass3-eval report <results.json>`
 
 ```bash
+# Default: standalone zero-CDN Dark-Editorial HTML report
 pass3-eval report runs/20261222-160000/results.json --out report.html
+
+# GitHub Actions / PR comment Markdown summary
+pass3-eval report runs/20261222-160000/results.json --format markdown --out summary.md
 ```
 
-Produces a self-contained Dark-Editorial HTML report featuring:
-- Top KPI strip: `Train pass^3`, `Sealed Holdout pass^3`, `Swap Agreement %`, `Hard Fails Delta`, and `Ratchet Verdict (KEEP / REJECT)`
-- Check-by-check inline SVG bar comparison highlighting any regressions in red
-- Case-by-case expandable diff drawers with Trial 1/2/3 tabs, verbatim outputs, deterministic pre-check reasons, and order-swapped Pass A / Pass B citations
+- `--format html` *(default)*: produces a self-contained Dark-Editorial HTML report featuring top KPI strip (`Train pass^k`, `Sealed Holdout pass^k`, `Swap Agreement %`, `Hard Fails Delta`, `Ratchet Verdict`), inline SVG per-check comparison bars highlighting regressions in red, and expandable case diff drawers with Trial 1/2/3 tabs and Pass A / Pass B judge citations.
+- `--format markdown` *(alias: `md`)*: produces a compact GitHub PR comment / `$GITHUB_STEP_SUMMARY` Markdown table with the ratchet verdict badge, KPI summary, check-by-check delta table, collapsible case table, and explicit warning callouts if `sealed.txt` drops `>15%` or any check regresses.
+
+---
+
+## GitHub Actions CI & Reusable Workflow
+
+Gate prompt and skill PRs in ~10 lines using the included reusable workflow (`.github/workflows/reusable-pass3-eval.yml`), which runs `pass3-eval`, writes the Markdown summary directly to `$GITHUB_STEP_SUMMARY`, and fails the check with exit code `2` on any regression or sealed holdout overfit:
+
+```yaml
+name: Prompt Eval Gate
+on: [pull_request]
+
+jobs:
+  pass3:
+    uses: ianhudsonai/pass3-eval/.github/workflows/reusable-pass3-eval.yml@main
+    with:
+      config: evals/my-skill/pass3.config.json
+      runs: 3
+      fail-on-reject: true
+      pass3-spec: pass3-eval@1.1.0 # pin an exact version in production CI
+    secrets:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+```
+
+### Security & Trust Boundary
+
+- **Subprocess execution (`command` adapter & `script` checks):** Both the `command` adapter (`src/adapters/command.mjs`) and `script` deterministic checks (`src/checks.mjs`) default safely to `shell: false` (no shell interpolation), inherit `process.env` when invoked, and execute user-configured local commands/scripts.
+- **Treat configs as executable code:** Only run trusted `pass3.config.json` and `checks.json` files. Never run untrusted pull-request configs in CI against privileged runners or exposed API secrets without human review or isolated, least-privilege CI permissions (`permissions: { contents: read }`).
+- **Pin production CI versions:** In `.github/workflows/reusable-pass3-eval.yml`, pin `pass3-spec` to an exact published version (for example, `pass3-eval@1.1.0`) rather than a floating major tag (`pass3-eval@1`).
 
 ---
 

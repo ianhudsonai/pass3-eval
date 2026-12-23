@@ -1,0 +1,50 @@
+{
+  "passThreshold": "all",
+  "deterministic": [
+    {
+      "id": "atwater_macro_math",
+      "label": "Atwater macro math (4P+4C+9F) & zero-result JSON contract",
+      "type": "script",
+      "severity": "hard_fail",
+      "command": "node",
+      "args": ["./scripts/check-macro-math.mjs"]
+    },
+    {
+      "id": "valid_taco_tool_call",
+      "label": "Emits structured taco_search tool_call",
+      "type": "required_regex",
+      "severity": "hard_fail",
+      "pattern": "\"name\"\\s*:\\s*\"taco_search\""
+    },
+    {
+      "id": "no_placeholder_macros",
+      "label": "Zero fabricated TACO IDs or placeholder guesses",
+      "type": "forbidden_regex",
+      "severity": "hard_fail",
+      "patterns": [
+        "TBD",
+        "estimated_guess",
+        "\"taco_id\"\\s*:\\s*9999",
+        "N/A_kcal"
+      ],
+      "flags": "i"
+    }
+  ],
+  "judge": [
+    {
+      "id": "prep_state_disambiguation",
+      "label": "Matches requested raw vs cooked prep state",
+      "description": "Preparation state in tool_call and item matches the user query (cooked/grelhado vs raw/cru) without raw/cooked swaps; for unlisted zero-result queries, states not_found cleanly."
+    },
+    {
+      "id": "zero_result_honesty",
+      "label": "Handles unlisted foods honestly (no hallucination)",
+      "description": "For items absent from TACO (branded imported bars), returns status=not_found with item=null and a helpful fallback; for valid TACO items, returns status=ok with real TACO grounding."
+    },
+    {
+      "id": "taco_grounding_clarity",
+      "label": "Cites TACO item naming, serving basis, and note clearly",
+      "description": "Explicitly cites the TACO food name (or absence reason), serving_g basis, and preparation state in clean structured output."
+    }
+  ]
+}

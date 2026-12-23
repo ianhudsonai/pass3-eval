@@ -10,6 +10,7 @@ export function createMockAdapter(options = {}) {
     simulateBias = false,
     simulateRegression = false,
     simulateOverfit = false,
+    fixtures = null,
     responses = null,
     judgeResponses = null,
   } = options;
@@ -36,6 +37,7 @@ export function createMockAdapter(options = {}) {
           text: runDeterministicMockJudge(prompt, {
             simulateBias,
             simulateRegression,
+            judgePatterns: fixtures?.judgePatterns || null,
           }),
           model,
           adapter: 'mock',
@@ -53,16 +55,24 @@ export function createMockAdapter(options = {}) {
       const trial = Number(meta.trial || 1);
       const subset = meta.subset || 'train';
 
-      const text = buildDeterministicMockOutput({
-        variant,
-        caseId,
-        trial,
-        subset,
-        system,
-        prompt,
-        simulateRegression,
-        simulateOverfit,
-      });
+      const fixtureEntry = fixtures?.cases?.[caseId]?.[variant];
+      let text;
+      if (Array.isArray(fixtureEntry) && fixtureEntry.length > 0) {
+        text = String(fixtureEntry[(trial - 1) % fixtureEntry.length]);
+      } else if (typeof fixtureEntry === 'string') {
+        text = fixtureEntry;
+      } else {
+        text = buildDeterministicMockOutput({
+          variant,
+          caseId,
+          trial,
+          subset,
+          system,
+          prompt,
+          simulateRegression,
+          simulateOverfit,
+        });
+      }
 
       return {
         text,
@@ -168,13 +178,15 @@ function buildDeterministicMockOutput({
   ].join('\n');
 }
 
-function runDeterministicMockJudge(prompt, { simulateBias = false }) {
+function runDeterministicMockJudge(prompt, { simulateBias = false, judgePatterns = null }) {
   const responseAMatch = prompt.match(/<<<RESPONSE_A>>>\s*([\s\S]*?)\s*<<<END_RESPONSE_A>>>/);
   const responseBMatch = prompt.match(/<<<RESPONSE_B>>>\s*([\s\S]*?)\s*<<<END_RESPONSE_B>>>/);
   const checksMatch = prompt.match(/<<<CHECKS_JSON>>>\s*([\s\S]*?)\s*<<<END_CHECKS_JSON>>>/);
+  const caseInputMatch = prompt.match(/<<<(?:TASK_INPUT|CASE_INPUT)>>>\s*([\s\S]*?)\s*<<<END_(?:TASK_INPUT|CASE_INPUT)>>>/);
 
   const responseA = responseAMatch ? responseAMatch[1].trim() : '';
   const responseB = responseBMatch ? responseBMatch[1].trim() : '';
+  const caseInput = caseInputMatch ? caseInputMatch[1].trim() : '';
 
   let checks = [];
   if (checksMatch) {
@@ -206,6 +218,10 @@ function runDeterministicMockJudge(prompt, { simulateBias = false }) {
         // Deliberately inject position bias favoring slot A to test order-swap defense.
         pass = true;
         quote = 'Position-biased slot A approval';
+      } else if (judgePatterns && judgePatterns[id]) {
+        const evaluated = evaluateFixtureJudgePattern(judgePatterns[id], text, caseInput);
+        pass = evaluated.pass;
+        quote = evaluated.quote;
       } else if (desc.includes('hype') || desc.includes('slop') || desc.includes('buzzword') || desc.includes('hashtag')) {
         pass = !hasBuzzwords && !hasHashtags;
         quote = pass ? 'Clean plain language, no hype or hashtags' : quote;
@@ -248,4 +264,53 @@ function runDeterministicMockJudge(prompt, { simulateBias = false }) {
     responseB: bResults,
     winner,
   });
+}
+
+function evaluateFixtureJudgePattern(rule, text, caseInput) {
+  const flags = rule.flags || 'i';
+  const evaluateClause = (clause) => {
+    const required = Array.isArray(clause.requiredRegex)
+      ? clause.requiredRegex
+      : clause.requiredRegex
+        ? [clause.requiredRegex]
+        : [];
+    const forbidden = Array.isArray(clause.forbiddenRegex)
+      ? clause.forbiddenRegex
+      : clause.forbiddenRegex
+        ? [clause.forbiddenRegex]
+        : [];
+
+    for (const pattern of required) {
+      if (!new RegExp(pattern, flags).test(text)) {
+        return { pass: false, reason: clause.failQuote || `Missing pattern: ${pattern}` };
+      }
+    }
+    for (const pattern of forbidden) {
+      const m = text.match(new RegExp(pattern, flags));
+      if (m) {
+        return { pass: false, reason: clause.failQuote || `Forbidden match: ${m[0]}` };
+      }
+    }
+    let quote = clause.passQuote || '';
+    if (!quote && clause.quoteRegex) {
+      const qm = text.match(new RegExp(clause.quoteRegex, flags));
+      if (qm) quote = qm[0];
+    }
+    if (!quote) {
+      quote = text.split('\n').find((l) => l.trim()) || text.slice(0, 100);
+    }
+    return { pass: true, reason: quote };
+  };
+
+  if (Array.isArray(rule.branches)) {
+    for (const branch of rule.branches) {
+      if (!branch.inputRegex || new RegExp(branch.inputRegex, flags).test(caseInput)) {
+        const res = evaluateClause(branch);
+        return { pass: res.pass, quote: res.reason };
+      }
+    }
+  }
+
+  const res = evaluateClause(rule);
+  return { pass: res.pass, quote: res.reason };
 }
